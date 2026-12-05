@@ -1,5 +1,7 @@
 # ফাইযুল কুরআন হিফয মাদরাসা — Website Demo (Frontend UI Prototype)
 
+**Live demo:** https://mdrifatraihan.github.io/faizul-quran-madrasa/
+
 ক্লায়েন্টকে দেখানোর জন্য সম্পূর্ণ ফ্রন্টএন্ড ডেমো। কোনো সার্ভার বা ডেটাবেস লাগে না; সব ডেটা ব্রাউজারের localStorage এ থাকে।
 
 ## চালানো
