@@ -1,0 +1,236 @@
+/* Core: layout (header, nav, footer, floating buttons), hash router, modal, toast, auth session. */
+(function () {
+  const t = k => I18N.t(k), c = o => I18N.c(o), n = x => I18N.num(x);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+
+  const App = {
+    t, c, n, esc,
+    pages: {}, // filled by pages.js / portal.js: route -> render function
+    get S() { return DB.data.settings; },
+    logo() { return this.S.logo || 'assets/img/logo.svg'; },
+    img(item, i, icon, label) { return (item && item.img) || Art.make(i, icon || (item && item.art) || 'mosque', label); },
+    heroImg(s, i) { return s.img || Art.hero(typeof s.art === 'number' ? s.art : i); },
+    session() { try { return JSON.parse(sessionStorage.getItem('fqhm_session')); } catch (e) { return null; } },
+    setSession(s) { s ? sessionStorage.setItem('fqhm_session', JSON.stringify(s)) : sessionStorage.removeItem('fqhm_session'); },
+    phoneFmt(p) { return n(p.replace(/^(\d{5})(\d{6})$/, '$1-$2')); },
+
+    nav() {
+      return [
+        { to: '#/', k: 'home' },
+        { k: 'about', kids: [{ to: '#/about', k: 'aboutUs' }, { to: '#/teachers', k: 'teachers' }, { to: '#/huffaz', k: 'huffaz' }] },
+        { to: '#/departments', k: 'departments', kids: [{ to: '#/departments', k: 'departments' }, { to: '#/departments#facilities', k: 'facilities' }] },
+        { k: 'admission', kids: [{ to: '#/admission', k: 'admissionInfo' }, { to: '#/apply', k: 'applyOnline' }, { to: '#/fees', k: 'fees' }, { to: '#/faq', k: 'faq' }] },
+        { to: '#/notices', k: 'notices' },
+        { to: '#/gallery', k: 'gallery' },
+        { to: '#/donate', k: 'donate' },
+        { to: '#/contact', k: 'contact' }
+      ];
+    },
+
+    header(route) {
+      const S = this.S;
+      const items = this.nav().map(it => {
+        const active = it.to && (it.to === '#/' ? route === '' : ('#/' + route).startsWith(it.to)) || (it.kids || []).some(k => ('#/' + route) === k.to.split('#').slice(0, 2).join('#'));
+        if (!it.kids) return `<li><a href="${it.to}" class="${active ? 'active' : ''}">${t(it.k)}</a></li>`;
+        return `<li class="has-dd"><a href="${it.to || '#'}" class="${active ? 'active' : ''}" data-dd>${t(it.k)} ${ic('chevDown')}</a><ul class="dropdown">${it.kids.map(k => `<li><a href="${k.to}">${t(k.k)}</a></li>`).join('')}</ul></li>`;
+      }).join('');
+      return `
+      <header class="site-header">
+        <div class="container brand-row">
+          <a href="#/" class="brand"><img src="${this.logo()}" alt="logo"><div><div class="brand-name">${esc(c(S.name))}</div><div class="brand-tag">${esc(c(S.tagline))}</div></div></a>
+          <div class="brand-actions">
+            <button class="lang-btn" id="langBtn" title="Language">${ic('globe')}<span>${t('langBtn')}</span></button>
+            ${S.admissionOpen ? `<a href="#/apply" class="btn btn-gold apply-top">${t('applyNow')}</a>` : ''}
+            <button class="icon-btn nav-toggle" id="navOpen" aria-label="${t('menu')}">${ic('menu')}</button>
+          </div>
+        </div>
+        <nav class="main-nav" id="mainNav">
+          <button class="nav-close" id="navClose" aria-label="close">${ic('x')}</button>
+          <div class="container"><ul>${items}
+            <li class="nav-cta"><a href="#/login" class="btn btn-outline btn-sm" style="color:#fff">${ic('user')} ${t('login')}</a></li>
+          </ul></div>
+        </nav>
+        <div class="nav-backdrop" id="navBackdrop"></div>
+      </header>`;
+    },
+
+    footer() {
+      const S = this.S;
+      return `
+      <footer class="site-footer">
+        <div class="container foot-grid">
+          <div>
+            <div class="foot-brand"><img src="${this.logo()}" alt=""><b>${esc(c(S.name))}</b></div>
+            <p>${esc(c(S.tagline))}। ${esc(c(S.ribbon))}।</p>
+            <div class="socials">
+              <a href="${S.facebook}" target="_blank" rel="noopener" aria-label="Facebook">${ic('facebook')}</a>
+              <a href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener" aria-label="WhatsApp">${ic('whatsapp')}</a>
+              <a href="tel:${S.phones[0]}" aria-label="Call">${ic('phone')}</a>
+              <a href="mailto:${S.email}" aria-label="Email">${ic('mail')}</a>
+            </div>
+          </div>
+          <div><h4>${t('quickLinks')}</h4><ul>
+            <li><a href="#/about">${t('aboutUs')}</a></li><li><a href="#/departments">${t('departments')}</a></li>
+            <li><a href="#/teachers">${t('teachers')}</a></li><li><a href="#/huffaz">${t('huffaz')}</a></li><li><a href="#/gallery">${t('gallery')}</a></li>
+          </ul></div>
+          <div><h4>${t('admission')}</h4><ul>
+            <li><a href="#/admission">${t('admissionInfo')}</a></li><li><a href="#/apply">${t('applyOnline')}</a></li>
+            <li><a href="#/fees">${t('fees')}</a></li><li><a href="#/faq">${t('faq')}</a></li><li><a href="#/donate">${t('donate')}</a></li>
+          </ul></div>
+          <div><h4>${t('contact')}</h4><ul class="foot-contact">
+            <li>${ic('pin')}<span>${esc(c(S.address))}</span></li>
+            ${S.phones.map(p => `<li>${ic('phone')}<a href="tel:${p}">${this.phoneFmt(p)}</a></li>`).join('')}
+            <li>${ic('mail')}<a href="mailto:${S.email}">${S.email}</a></li>
+          </ul></div>
+        </div>
+        <div class="container foot-bottom">
+          <span>© ${n(new Date().getFullYear())} ${esc(c(S.name))}। ${t('rights')}।</span>
+          <span><a href="#/login/teacher">${ic('lock')} ${t('staffLogin')}</a></span>
+        </div>
+      </footer>`;
+    },
+
+    floats() {
+      const S = this.S;
+      return `<div class="float-stack">
+        <button class="to-top" id="toTop" aria-label="top">${ic('chevDown', '')}</button>
+        <a class="fab wa" href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener" title="${t('whatsapp')}">${ic('whatsapp')}</a>
+        <a class="fab call" href="tel:${S.phones[0]}" title="${t('callNow')}">${ic('phone')}</a>
+        <button class="fab-login" id="fabLogin">${ic('user')}<span>${t('login')} / ${t('register')}</span></button>
+      </div>`;
+    },
+
+    /* ---------- router ---------- */
+    route() {
+      const raw = location.hash.replace(/^#\/?/, '');
+      let [path, anchor] = raw.split('#'); path = path.split('?')[0];
+      const parts = path.split('/').filter(Boolean);
+      const key = parts[0] || '';
+      const site = document.getElementById('site');
+      const isPanel = ['student', 'teacher', 'admin'].includes(key);
+      const fn = this.pages[key] || this.pages['404'];
+      document.documentElement.lang = I18N.lang;
+      if (isPanel) {
+        site.innerHTML = fn(parts.slice(1));
+      } else {
+        site.innerHTML = this.header(path) + `<main id="main">${fn(parts.slice(1))}</main>` + this.footer() + this.floats();
+        this.bindChrome();
+      }
+      (this.after || []).forEach(f => f()); this.after = [];
+      if (anchor) { const el = document.getElementById(anchor); if (el) setTimeout(() => el.scrollIntoView({ behavior: 'smooth' }), 60); }
+      else if (!this._keepScroll) window.scrollTo(0, 0);
+      this._keepScroll = false;
+      this.reveal();
+    },
+    onReady(f) { (this.after = this.after || []).push(f); },
+    rerender() { this._keepScroll = true; this.route(); },
+
+    bindChrome() {
+      const nav = document.getElementById('mainNav'), bd = document.getElementById('navBackdrop');
+      const close = () => { nav.classList.remove('open'); bd.classList.remove('show'); };
+      document.getElementById('navOpen').onclick = () => { nav.classList.add('open'); bd.classList.add('show'); };
+      document.getElementById('navClose').onclick = close; bd.onclick = close;
+      nav.querySelectorAll('a[data-dd]').forEach(a => a.addEventListener('click', e => {
+        if (window.innerWidth <= 900) { e.preventDefault(); a.parentElement.classList.toggle('open'); }
+      }));
+      nav.querySelectorAll('.dropdown a, li:not(.has-dd)>a').forEach(a => a.addEventListener('click', close));
+      document.getElementById('langBtn').onclick = () => { I18N.set(I18N.lang === 'bn' ? 'en' : 'bn'); this.rerender(); };
+      document.getElementById('fabLogin').onclick = () => this.openAuth();
+      const tt = document.getElementById('toTop');
+      tt.innerHTML = ic('chevDown'); tt.firstChild.style.transform = 'rotate(180deg)';
+      tt.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.onscroll = () => tt.classList.toggle('show', window.scrollY > 600);
+    },
+
+    reveal() {
+      const els = document.querySelectorAll('[data-count]');
+      const io = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return; io.unobserve(e.target);
+        const el = e.target, end = +el.dataset.count, suf = el.dataset.suffix || ''; let v = 0; const step = Math.max(1, Math.round(end / 40));
+        const tm = setInterval(() => { v = Math.min(end, v + step); el.textContent = n(v) + suf; if (v >= end) clearInterval(tm); }, 30);
+      }), { threshold: .4 });
+      els.forEach(e => io.observe(e));
+    },
+
+    /* ---------- modal & toast ---------- */
+    modal(html, wide) {
+      const m = document.getElementById('modal'), b = document.getElementById('modalBox');
+      b.className = 'modal-box' + (wide ? ' wide' : '');
+      b.innerHTML = `<button class="modal-close" aria-label="${t('close')}">${ic('x')}</button>` + html;
+      m.classList.add('open');
+      b.querySelector('.modal-close').onclick = () => this.closeModal();
+      m.onclick = e => { if (e.target === m) this.closeModal(); };
+      return b;
+    },
+    closeModal() { document.getElementById('modal').classList.remove('open'); },
+    toast(msg) {
+      const el = document.getElementById('toast'); el.innerHTML = ic('check') + ' ' + esc(msg); el.classList.add('show');
+      clearTimeout(this._tt); this._tt = setTimeout(() => el.classList.remove('show'), 2600);
+    },
+
+    /* Floating button: quick registration (name + phone) or student login */
+    openAuth(tab = 'reg') {
+      const b = this.modal(`
+        <div class="modal-head"><h3>${t('welcome')}</h3><p>${t('regSub')}</p></div>
+        <div class="modal-body">
+          <div class="seg"><button data-tab="reg" class="${tab === 'reg' ? 'on' : ''}">${t('register')}</button><button data-tab="login" class="${tab === 'login' ? 'on' : ''}">${t('studentLogin')}</button></div>
+          <div id="authBody"></div>
+        </div>`);
+      const draw = tb => {
+        b.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x.dataset.tab === tb));
+        const body = b.querySelector('#authBody');
+        if (tb === 'reg') {
+          body.innerHTML = `<form class="stack" id="regForm">
+            <div class="field"><label>${t('name')} <span class="req">*</span></label><input name="name" required></div>
+            <div class="field"><label>${t('mobile')} <span class="req">*</span></label><input name="phone" required inputmode="numeric" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX"></div>
+            <div class="field"><label>${t('purpose')}</label><select name="purpose"><option value="admission">${t('pAdmission')}</option><option value="info">${t('pInfo')}</option><option value="donation">${t('pDonation')}</option></select></div>
+            <button class="btn btn-green btn-block">${t('submit')}</button>
+          </form>`;
+          body.querySelector('#regForm').onsubmit = e => {
+            e.preventDefault(); const f = new FormData(e.target);
+            DB.data.leads.unshift({ id: DB.uid('L'), name: f.get('name'), phone: f.get('phone'), purpose: f.get('purpose'), note: '', date: DB.today(), status: 'new' }); DB.save();
+            body.innerHTML = `<div class="success">${ic('check')}<h3>${t('regDone')}</h3><p class="muted small" style="margin-top:8px">${t('newHere')} <a href="#/apply" style="color:var(--green);font-weight:600">${t('applyOnline')} →</a></p></div>`;
+            body.querySelector('a').onclick = () => this.closeModal();
+          };
+        } else {
+          body.innerHTML = this.loginForm('student', true);
+          this.bindLogin(body, 'student');
+        }
+      };
+      b.querySelectorAll('.seg button').forEach(x => x.onclick = () => draw(x.dataset.tab));
+      draw(tab);
+    },
+
+    loginForm(role, compact) {
+      const demo = { student: ['S-2026-001', '1234'], teacher: ['T-02', '1234'], admin: ['admin', 'admin123'] }[role];
+      return `<form class="stack" id="loginForm">
+        <div class="field"><label>${t('userId')}</label><input name="id" required autocomplete="username" placeholder="${role === 'student' ? 'S-2026-001' : role === 'teacher' ? 'T-02' : 'admin'}"></div>
+        <div class="field"><label>${t('password')}</label><input name="pass" type="password" required autocomplete="current-password"></div>
+        <div class="err" id="loginErr"></div>
+        <button class="btn btn-green btn-block">${ic('lock')} ${t('loginBtn')}</button>
+        <div class="demo-box"><b>${t('demoCreds')}:</b> ${t('userId')} <code>${demo[0]}</code> · ${t('password')} <code>${demo[1]}</code> <button type="button" class="btn btn-sm btn-ghost" id="fillDemo" style="margin-left:6px">${I18N.lang === 'bn' ? 'বসাও' : 'Fill'}</button></div>
+        ${compact ? `<p class="small muted center">${t('staffArea')} <a href="#/login/teacher" style="color:var(--green);font-weight:600">${t('staffLogin')}</a></p>` : `<p class="small muted center">${t('forgot')}</p>`}
+      </form>`;
+    },
+    bindLogin(root, role) {
+      const f = root.querySelector('#loginForm');
+      const demo = { student: ['S-2026-001', '1234'], teacher: ['T-02', '1234'], admin: ['admin', 'admin123'] }[role];
+      root.querySelector('#fillDemo').onclick = () => { f.id.value = demo[0]; f.pass.value = demo[1]; };
+      root.querySelectorAll('a[href^="#/login"]').forEach(a => a.onclick = () => this.closeModal());
+      f.onsubmit = e => {
+        e.preventDefault();
+        const u = DB.data.users[role].find(x => x.id.toLowerCase() === f.id.value.trim().toLowerCase() && x.pass === f.pass.value);
+        if (!u) { root.querySelector('#loginErr').textContent = t('wrongLogin'); return; }
+        this.setSession({ role, id: u.id }); this.closeModal(); location.hash = '#/' + role;
+      };
+    }
+  };
+
+  window.App = App;
+  App.start = function () {
+    I18N.set(I18N.lang);
+    window.addEventListener('hashchange', () => this.route());
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') this.closeModal(); });
+    this.route();
+  };
+})();
