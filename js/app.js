@@ -90,15 +90,7 @@
       </footer>`;
     },
 
-    floats() {
-      const S = this.S;
-      return `<div class="float-stack">
-        <button class="to-top" id="toTop" aria-label="top">${ic('chevDown', '')}</button>
-        <a class="fab wa" href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener" title="${t('whatsapp')}">${ic('whatsapp')}</a>
-        <a class="fab call" href="tel:${S.phones[0]}" title="${t('callNow')}">${ic('phone')}</a>
-        <button class="fab-login" id="fabLogin">${ic('user')}<span>${t('login')} / ${t('register')}</span></button>
-      </div>`;
-    },
+    floats() { return App.chatbot(); },
 
     /* ---------- router ---------- */
     route() {
@@ -135,11 +127,7 @@
       }));
       nav.querySelectorAll('.dropdown a, li:not(.has-dd)>a').forEach(a => a.addEventListener('click', close));
       document.getElementById('langBtn').onclick = () => { I18N.set(I18N.lang === 'bn' ? 'en' : 'bn'); this.rerender(); };
-      document.getElementById('fabLogin').onclick = () => this.openAuth();
-      const tt = document.getElementById('toTop');
-      tt.innerHTML = ic('chevDown'); tt.firstChild.style.transform = 'rotate(180deg)';
-      tt.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
-      window.onscroll = () => tt.classList.toggle('show', window.scrollY > 600);
+      App.bindChatbot();
     },
 
     reveal() {

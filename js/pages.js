@@ -34,15 +34,13 @@
       <div class="container slide-content"><span class="kicker">${ic('star')} ${t('since')} ${n(c(s.established))} · ${esc(c(s.tagline))}</span>
         <h1>${esc(c(sl.title))}</h1><p>${esc(c(sl.sub))}</p>
         <div class="cta"><a href="#/apply" class="btn btn-gold">${t('applyNow')} ${ic('arrowRight')}</a><a href="#/about" class="btn btn-outline" style="color:#fff">${t('learnMore')}</a></div></div></div>`).join('');
-    const ticker = sortedNotices().slice(0, 5).map(x => `<a href="#/notices">◆ ${esc(c(x.title))}</a>`).join('');
-    App.onReady(() => { heroSlider(); bindNotices(); });
+    App.onReady(() => { heroSlider(); bindNotices(); bindConnect(); });
     return `
-    <section class="hero" id="hero">${slides}
+    <section class="hero has-connect" id="hero">${slides}
       <div class="hero-dots">${d.slides.map((_, i) => `<button class="${i === 0 ? 'on' : ''}" data-i="${i}" aria-label="slide ${i + 1}"></button>`).join('')}</div>
       <div class="hero-arrows"><button data-dir="-1" aria-label="prev">${ic('chevLeft')}</button><button data-dir="1" aria-label="next">${ic('chevRight')}</button></div>
     </section>
-    ${admissionStrip()}
-    <div class="ticker"><b>${ic('bell')} ${t('notices')}</b><div class="track"><div class="move">${ticker}</div></div></div>
+    ${connectBox()}
 
     <section class="section">
       <div class="container">${head(t('whyUs'), c(s.ribbon))}
@@ -93,6 +91,37 @@
       <div class="row"><a href="#/apply" class="btn btn-gold">${t('applyNow')}</a><a href="tel:${s.phones[0]}" class="btn btn-outline" style="color:#fff">${ic('phone')} ${App.phoneFmt(s.phones[0])}</a></div>
     </div></div></section>`;
   };
+
+
+  /* Gold "Connect with us" box overlapping the bottom of the hero (collects numbers for follow-up) */
+  function connectBox() {
+    const s = S(), bn = I18N.lang === 'bn';
+    return `<section class="connect-wrap"><div class="container"><form class="connect-box" id="connectForm" novalidate>
+      ${s.admissionOpen ? `<a href="#/apply" class="cx-pill"><span class="pulse"></span>${n(c(s.admissionYear))} ${t('admissionStrip')} · ${t('applyNow')} ${ic('arrowRight')}</a>` : ''}
+      <h2>${bn ? 'আমাদের সাথে যুক্ত হোন' : 'Connect With Us'}</h2>
+      <p class="cx-sub">${bn ? 'আপনার নাম ও মোবাইল নম্বর দিন, মাদরাসার অফিস থেকে কল করে ভর্তি ও অন্যান্য তথ্য জানানো হবে।' : 'Leave your name and mobile number and the madrasa office will call you with admission and other details.'}</p>
+      <div class="cx-grid">
+        <div class="field"><label>${t('name')} <span class="req">*</span></label><input name="name" required placeholder="${bn ? 'আপনার নাম লিখুন' : 'Your name'}"></div>
+        <div class="field"><label>${t('mobile')} <span class="req">*</span></label><input name="phone" required inputmode="numeric" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX"></div>
+        <div class="field"><label>${t('purpose')}</label><select name="purpose"><option value="admission">${t('pAdmission')}</option><option value="info">${t('pInfo')}</option><option value="donation">${t('pDonation')}</option></select></div>
+        <div class="field"><label class="hide-sm">&nbsp;</label><button class="btn btn-green btn-block">${ic('phone')} ${bn ? 'যুক্ত হোন' : 'Connect'}</button></div>
+      </div>
+      <p class="cx-msg" id="cxMsg"></p>
+      <p class="cx-foot">${bn ? 'সরাসরি কথা বলতে কল করুন' : 'To talk directly, call'} <a href="tel:${s.phones[0]}">${App.phoneFmt(s.phones[0])}</a> ${bn ? 'অথবা' : 'or'} <a href="tel:${s.phones[1] || s.phones[0]}">${App.phoneFmt(s.phones[1] || s.phones[0])}</a></p>
+    </form></div></section>`;
+  }
+  function bindConnect() {
+    const f = document.getElementById('connectForm'); if (!f) return;
+    f.onsubmit = e => {
+      e.preventDefault();
+      const msg = document.getElementById('cxMsg'), bn = I18N.lang === 'bn';
+      const phone = f.phone.value.replace(/[০-৯]/g, d => '০১২৩৪৫৬৭৮৯'.indexOf(d)).replace(/\D/g, '').replace(/^88/, '');
+      if (!f.name.value.trim()) { msg.className = 'cx-msg err'; msg.textContent = bn ? 'অনুগ্রহ করে নাম লিখুন।' : 'Please enter your name.'; return f.name.focus(); }
+      if (!/^01[3-9]\d{8}$/.test(phone)) { msg.className = 'cx-msg err'; msg.textContent = bn ? 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (01XXXXXXXXX)।' : 'Enter a valid 11-digit mobile number (01XXXXXXXXX).'; return f.phone.focus(); }
+      D().leads.unshift({ id: DB.uid('L'), name: f.name.value.trim(), phone, purpose: f.purpose.value, note: bn ? 'হোমপেজ ফর্ম' : 'Homepage form', date: DB.today(), status: 'new' }); DB.save();
+      f.reset(); msg.className = 'cx-msg ok'; msg.innerHTML = ic('check') + ' ' + t('regDone');
+    };
+  }
 
   function fbSection() {
     const s = S();

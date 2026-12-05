@@ -175,6 +175,14 @@
       { id: 'L2', name: 'সাবিনা ইয়াসমিন', phone: '01912345678', purpose: 'admission', note: 'মেয়ের জন্য ডে-কেয়ার', date: daysAgo(2), status: 'called' },
       { id: 'L3', name: 'আবু তাহের', phone: '01712340000', purpose: 'donation', note: '', date: daysAgo(5), status: 'new' }
     ],
+    chats: {
+      'C-DEMO1': { id: 'C-DEMO1', updated: new Date(today.getTime() - 3600e3).toISOString(), msgs: [
+        { from: 'bot', text: 'আসসালামু আলাইকুম! আমি ফাইযুল কুরআন মাদরাসার সহকারী। ভর্তি, ফি, হিফয বা যোগাযোগ নিয়ে যেকোনো প্রশ্ন করুন।', at: 0 },
+        { from: 'user', text: 'মেয়েদের জন্য হিফয আছে?', at: 0 },
+        { from: 'bot', text: 'জি, বালিকাদের জন্য আলাদা শাখা আর মহিলা শিক্ষিকা আছেন (প্রি-প্লে থেকে ৮ম শ্রেণি)।', at: 0 },
+        { from: 'user', text: '01733445566', at: 0 },
+        { from: 'bot', text: 'জাযাকাল্লাহ! আপনার নম্বর (০১৭৩৩৪৪৫৫৬৬) পেয়েছি। আমাদের অফিস থেকে শীঘ্রই কল করা হবে ইনশাআল্লাহ।', at: 0 }] }
+    },
     applications: [
       { id: 'A-1001', date: daysAgo(2), student: 'মুহাম্মাদ আরাফাত', dob: '2018-04-12', gender: 'male', dept: 'hifz', residence: 'res', guardian: 'মোঃ জামাল উদ্দিন', phone: '01755112233', address: 'উপশহর, রাজশাহী', prev: 'নাযেরা সম্পন্ন', status: 'pending' },
       { id: 'A-1002', date: daysAgo(3), student: 'আয়েশা সিদ্দিকা', dob: '2019-09-02', gender: 'female', dept: 'prehifz', residence: 'day', guardian: 'মোঃ রফিকুল ইসলাম', phone: '01866554433', address: 'কাশিয়াডাঙ্গা, রাজশাহী', prev: '', status: 'approved' }

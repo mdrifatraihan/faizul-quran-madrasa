@@ -198,7 +198,7 @@
     const me = D().users.admin.find(x => x.id === s.id);
     const tab = parts[0] || 'dash';
     const d = D(), S = d.settings;
-    const tabs = [['dash', 'chart', t('overview')], ['leads', 'phone', t('leads')], ['applications', 'file', t('applications')], ['notices', 'bell', t('notices')], ['slider', 'image', t('heroSlider')], ['gallery', 'image', t('gallery')], ['teachers', 'users', t('teachers')], ['accounts', 'lock', t('accounts')], ['settings', 'settings', t('siteSettings')]];
+    const tabs = [['dash', 'chart', t('overview')], ['leads', 'phone', t('leads')], ['chats', 'quote', bi('চ্যাট ইনবক্স', 'Chat Inbox')], ['applications', 'file', t('applications')], ['notices', 'bell', t('notices')], ['slider', 'image', t('heroSlider')], ['gallery', 'image', t('gallery')], ['teachers', 'users', t('teachers')], ['accounts', 'lock', t('accounts')], ['settings', 'settings', t('siteSettings')]];
     const twin = (name, val, area) => `<div class="field"><label>${t('bnText')}</label>${area ? `<textarea name="${name}_bn">${esc(val.bn)}</textarea>` : `<input name="${name}_bn" value="${esc(val.bn)}">`}</div><div class="field"><label>${t('enText')}</label>${area ? `<textarea name="${name}_en">${esc(val.en)}</textarea>` : `<input name="${name}_en" value="${esc(val.en)}">`}</div>`;
     const getTwin = (f, name) => ({ bn: f[name + '_bn'].value, en: f[name + '_en'].value });
     const purposeTag = p => ({ admission: `<span class="tag green">${t('pAdmission')}</span>`, info: `<span class="tag blue">${t('pInfo')}</span>`, donation: `<span class="tag gold">${t('pDonation')}</span>` }[p] || p);
@@ -230,6 +230,18 @@
       });
       body = `<div class="panel"><h3><span class="toolbar"><input class="input" id="lq" placeholder="${t('search')}..."><select class="input" id="lp" style="min-width:0"><option value="all">${t('all')}</option><option value="admission">${t('pAdmission')}</option><option value="info">${t('pInfo')}</option><option value="donation">${t('pDonation')}</option></select></span><button class="btn btn-green btn-sm" id="lcsv">${ic('download')} ${t('exportCsv')}</button></h3>
         <div class="table-wrap"><table><thead><tr><th>${t('date')}</th><th>${t('name')}</th><th>${t('mobile')}</th><th>${t('purpose')}</th><th>${t('note')}</th><th>${t('status')}</th><th></th></tr></thead><tbody id="lbody"></tbody></table></div></div>`;
+    } else if (tab === 'chats') {
+      title = bi('চ্যাট ইনবক্স', 'Chat Inbox');
+      const chats = Object.values(d.chats || {}).sort((a, b) => b.updated.localeCompare(a.updated));
+      App.onReady(() => {
+        document.querySelectorAll('[data-chat]').forEach(r => r.onclick = () => {
+          const ch = d.chats[r.dataset.chat];
+          App.modal(`<div class="modal-head"><small>${esc(ch.id)} · ${new Date(ch.updated).toLocaleString(L() === 'bn' ? 'bn-BD' : 'en-GB')}</small><h3>${bi('কথোপকথন', 'Conversation')}</h3></div><div class="cb-msgs" style="max-height:60vh">${ch.msgs.map(m => `<div class="cb-msg ${m.from}">${m.from === 'bot' ? m.text : esc(m.text)}</div>`).join('')}</div>`);
+        });
+        document.querySelectorAll('[data-delchat]').forEach(b => b.onclick = e => { e.stopPropagation(); delete d.chats[b.dataset.delchat]; DB.save(); App.rerender(); });
+      });
+      body = `<div class="panel"><h3>${n(chats.length)} ${bi('টি কথোপকথন', 'conversations')}</h3><p class="small muted" style="margin:-6px 0 14px">${bi('ওয়েবসাইটের চ্যাটবটে ভিজিটররা যা জিজ্ঞেস করেছেন। কেউ নম্বর দিলে সেটা "রেজিস্ট্রেশন তালিকা"তেও চলে যায়।', 'What visitors asked the website chatbot. Numbers typed in chat also go to Registrations.')}</p>
+        <div class="table-wrap"><table><thead><tr><th>${t('date')}</th><th>${bi('শেষ প্রশ্ন', 'Last question')}</th><th>${bi('বার্তা', 'Messages')}</th><th></th></tr></thead><tbody>${chats.map(ch => { const last = [...ch.msgs].reverse().find(m => m.from === 'user'); return `<tr data-chat="${ch.id}" style="cursor:pointer"><td>${new Date(ch.updated).toLocaleString(L() === 'bn' ? 'bn-BD' : 'en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td><td style="white-space:normal"><b>${esc(last ? last.text : '-')}</b></td><td>${n(ch.msgs.length)}</td><td><div class="toolbar"><button class="btn btn-sm btn-ghost">${t('readMore')}</button><button class="btn btn-sm btn-danger" data-delchat="${ch.id}">${ic('trash')}</button></div></td></tr>`; }).join('') || `<tr><td colspan="4" class="empty">${t('noData')}</td></tr>`}</tbody></table></div></div>`;
     } else if (tab === 'applications') {
       title = t('applications');
       App.onReady(() => {
