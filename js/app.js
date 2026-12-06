@@ -15,43 +15,66 @@
     phoneFmt(p) { return n(p.replace(/^(\d{5})(\d{6})$/, '$1-$2')); },
 
     nav() {
+      const L = (bn, en) => I18N.lang === 'bn' ? bn : en;
       return [
-        { to: '#/', k: 'home' },
-        { k: 'about', kids: [{ to: '#/about', k: 'aboutUs' }, { to: '#/teachers', k: 'teachers' }, { to: '#/huffaz', k: 'huffaz' }] },
-        { to: '#/departments', k: 'departments', kids: [{ to: '#/departments', k: 'departments' }, { to: '#/departments#facilities', k: 'facilities' }] },
-        { k: 'admission', kids: [{ to: '#/admission', k: 'admissionInfo' }, { to: '#/apply', k: 'applyOnline' }, { to: '#/fees', k: 'fees' }, { to: '#/faq', k: 'faq' }] },
-        { to: '#/notices', k: 'notices' },
-        { to: '#/gallery', k: 'gallery' },
-        { to: '#/donate', k: 'donate' },
-        { to: '#/contact', k: 'contact' }
+        { to: '#/', home: true, label: L('হোম', 'Home') },
+        { label: L('পরিচিতি', 'About'), kids: [['#/about', L('আমাদের সম্পর্কে', 'About Us')], ['#/about#principal', L('প্রিন্সিপালের বাণী', 'Principal\'s Message')], ['#/huffaz', L('আমাদের হাফেযগণ', 'Our Huffaz')], ['#/gallery', L('গ্যালারি', 'Gallery')]] },
+        { label: L('প্রশাসন', 'Administration'), kids: [['#/administration', L('পরিচালনা কমিটি', 'Governing Body')], ['#/teachers', L('শিক্ষকমণ্ডলী', 'Teachers')], ['#/administration#staff', L('কর্মকর্তা ও কর্মচারী', 'Staff')]] },
+        { label: L('একাডেমিক', 'Academic'), kids: [['#/departments', L('বিভাগসমূহ', 'Departments')], ['#/academic#routine', L('ক্লাস রুটিন', 'Class Routine')], ['#/academic#calendar', L('একাডেমিক ক্যালেন্ডার', 'Academic Calendar')], ['#/academic#syllabus', L('সিলেবাস', 'Syllabus')], ['#/departments#facilities', L('সুবিধাসমূহ', 'Facilities')]] },
+        { label: L('সহশিক্ষা', 'Co-Curriculum'), kids: [['#/co-curriculum#musabaqah', L('হিফয প্রতিযোগিতা', 'Hifz Competition')], ['#/co-curriculum#sports', L('খেলাধুলা ও শরীরচর্চা', 'Sports & Fitness')], ['#/co-curriculum#events', L('মাহফিল ও অনুষ্ঠান', 'Events & Programmes')], ['#/co-curriculum#debate', L('বক্তৃতা ও হামদ-নাত', 'Speech & Nasheed')]] },
+        { label: L('ল্যাবরেটরি', 'Laboratory'), kids: [['#/laboratory#computer', L('কম্পিউটার ল্যাব', 'Computer Lab')], ['#/laboratory#science', L('বিজ্ঞান ল্যাব', 'Science Lab')], ['#/laboratory#library', L('লাইব্রেরি', 'Library')]] },
+        { label: L('ভর্তি', 'Admission'), hl: true, kids: [['#/admission', L('ভর্তি তথ্য', 'Admission Info')], ['#/apply', L('অনলাইন আবেদন', 'Apply Online')], ['#/fees', L('বেতন ও ফি তালিকা', 'Fee Structure')], ['#/faq', L('সাধারণ জিজ্ঞাসা', 'FAQ')]] },
+        { to: '#/result', label: L('ফলাফল', 'Result') },
+        { to: '#/fee-payment', label: L('ফি পরিশোধ', 'Fees Payment') },
+        { label: L('লগইন', 'Login'), kids: [['#/login', L('ছাত্র লগইন', 'Student Login')], ['#/login/teacher', L('শিক্ষক লগইন', 'Teacher Login')], ['#/login/admin', L('অ্যাডমিন লগইন', 'Admin Login')]] },
+        { to: '#/notices', label: L('নোটিশ', 'Notices') },
+        { label: L('যোগাযোগ', 'Contact'), kids: [['#/contact', L('যোগাযোগ ও ঠিকানা', 'Contact & Address')], ['#/donate', L('দান করুন', 'Donate')]] }
       ];
+    },
+
+    langSwitch(id) {
+      return `<div class="lang-switch" ${id ? `id="${id}"` : ''} role="group" aria-label="Language"><button data-lang="bn" class="${I18N.lang === 'bn' ? 'on' : ''}">বাংলা</button><button data-lang="en" class="${I18N.lang === 'en' ? 'on' : ''}">English</button></div>`;
+    },
+    bindLang(root) {
+      (root || document).querySelectorAll('.lang-switch button').forEach(b => b.onclick = () => { if (I18N.lang === b.dataset.lang) return; I18N.set(b.dataset.lang); this.rerender(); });
+    },
+
+    ticker() {
+      const list = [...DB.data.notices].sort((a, b) => (b.pinned - a.pinned) || b.date.localeCompare(a.date)).slice(0, 6);
+      const items = list.map(x => `<a href="#/notices">${ic('star')} ${esc(c(x.title))} <small>(${I18N.date(x.date)})</small></a>`).join('');
+      return `<div class="ticker"><b>${ic('bell')} ${t('notices')}</b><div class="track"><div class="move">${items}${items}</div></div></div>`;
     },
 
     header(route) {
       const S = this.S;
+      const cur = '#/' + route;
       const items = this.nav().map(it => {
-        const active = it.to && (it.to === '#/' ? route === '' : ('#/' + route).startsWith(it.to)) || (it.kids || []).some(k => ('#/' + route) === k.to.split('#').slice(0, 2).join('#'));
-        if (!it.kids) return `<li><a href="${it.to}" class="${active ? 'active' : ''}">${t(it.k)}</a></li>`;
-        return `<li class="has-dd"><a href="${it.to || '#'}" class="${active ? 'active' : ''}" data-dd>${t(it.k)} ${ic('chevDown')}</a><ul class="dropdown">${it.kids.map(k => `<li><a href="${k.to}">${t(k.k)}</a></li>`).join('')}</ul></li>`;
+        const active = it.home ? route === '' : it.to ? cur === it.to : it.kids.some(k => k[0].split('#').slice(0, 2).join('#') === cur);
+        const cls = [active ? 'active' : '', it.hl ? 'hl' : ''].join(' ');
+        if (it.home) return `<li><a href="#/" class="${cls} home-link" aria-label="${it.label}">${ic('home')}<span class="home-txt">${it.label}</span></a></li>`;
+        if (!it.kids) return `<li><a href="${it.to}" class="${cls}">${it.label}</a></li>`;
+        return `<li class="has-dd"><a href="#" class="${cls}" data-dd>${it.label} ${ic('chevDown')}</a><ul class="dropdown">${it.kids.map(k => `<li><a href="${k[0]}">${k[1]}</a></li>`).join('')}</ul></li>`;
       }).join('');
       return `
       <header class="site-header">
         <div class="container brand-row">
           <a href="#/" class="brand"><img src="${this.logo()}" alt="logo"><div><div class="brand-name">${esc(c(S.name))}</div><div class="brand-tag">${esc(c(S.tagline))}</div></div></a>
           <div class="brand-actions">
-            <button class="lang-btn" id="langBtn" title="Language">${ic('globe')}<span>${t('langBtn')}</span></button>
-            ${S.admissionOpen ? `<a href="#/apply" class="btn btn-gold apply-top">${t('applyNow')}</a>` : ''}
+            <div class="social-top">
+              <a href="${S.facebook}" target="_blank" rel="noopener" class="soc fb" aria-label="Facebook" title="Facebook">${ic('facebook')}</a>
+              <a href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener" class="soc wa" aria-label="WhatsApp" title="WhatsApp">${ic('whatsapp')}</a>
+            </div>
+            ${this.langSwitch()}
             <button class="icon-btn nav-toggle" id="navOpen" aria-label="${t('menu')}">${ic('menu')}</button>
           </div>
         </div>
         <nav class="main-nav" id="mainNav">
           <button class="nav-close" id="navClose" aria-label="close">${ic('x')}</button>
-          <div class="container"><ul>${items}
-            <li class="nav-cta"><a href="#/login" class="btn btn-outline btn-sm" style="color:#fff">${ic('user')} ${t('login')}</a></li>
-          </ul></div>
+          <div class="container"><ul>${items}<li class="nav-social"><a href="${S.facebook}" target="_blank" rel="noopener">${ic('facebook')} Facebook</a><a href="https://wa.me/${S.whatsapp}" target="_blank" rel="noopener">${ic('whatsapp')} WhatsApp</a></li></ul></div>
         </nav>
         <div class="nav-backdrop" id="navBackdrop"></div>
-      </header>`;
+      </header>
+      ${this.ticker()}`;
     },
 
     footer() {
@@ -123,10 +146,10 @@
       document.getElementById('navOpen').onclick = () => { nav.classList.add('open'); bd.classList.add('show'); };
       document.getElementById('navClose').onclick = close; bd.onclick = close;
       nav.querySelectorAll('a[data-dd]').forEach(a => a.addEventListener('click', e => {
-        if (window.innerWidth <= 900) { e.preventDefault(); a.parentElement.classList.toggle('open'); }
+        e.preventDefault(); if (window.innerWidth <= 900) a.parentElement.classList.toggle('open');
       }));
       nav.querySelectorAll('.dropdown a, li:not(.has-dd)>a').forEach(a => a.addEventListener('click', close));
-      document.getElementById('langBtn').onclick = () => { I18N.set(I18N.lang === 'bn' ? 'en' : 'bn'); this.rerender(); };
+      this.bindLang();
       App.bindChatbot();
     },
 

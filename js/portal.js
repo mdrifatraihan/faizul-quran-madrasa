@@ -29,7 +29,7 @@
       const side = document.getElementById('side');
       document.getElementById('dashBurger').onclick = () => side.classList.toggle('open');
       document.getElementById('logoutBtn').onclick = () => { App.setSession(null); location.hash = '#/login' + (role === 'student' ? '' : '/' + role); };
-      document.getElementById('dashLang').onclick = () => { I18N.set(L() === 'bn' ? 'en' : 'bn'); App.rerender(); };
+      App.bindLang();
     });
     return `<div class="dash">
       <aside class="side" id="side">
@@ -39,7 +39,7 @@
       </aside>
       <main class="dash-main">
         <div class="dash-top"><div style="display:flex;gap:10px;align-items:center"><button class="icon-btn dash-burger" id="dashBurger">${ic('menu')}</button><h1>${title}</h1></div>
-          <div class="right"><button class="lang-btn" id="dashLang">${ic('globe')} <span>${t('langBtn')}</span></button></div></div>
+          <div class="right">${App.langSwitch()}</div></div>
         ${body}
       </main></div>`;
   }
