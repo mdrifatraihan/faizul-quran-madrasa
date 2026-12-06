@@ -3,17 +3,17 @@
     <path id="arcTop" d="M 30 100 A 70 70 0 0 1 170 100"/>
     <path id="arcBot" d="M 36 106 A 64 64 0 0 0 164 106"/>
   </defs>
-  <circle cx="100" cy="100" r="98" fill="#0b5d3b"/>
+  <circle cx="100" cy="100" r="98" fill="#008e48"/>
   <circle cx="100" cy="100" r="90" fill="#fff"/>
   <circle cx="100" cy="100" r="86" fill="none" stroke="#c9a227" stroke-width="3"/>
-  <circle cx="100" cy="100" r="56" fill="#e9f5ee" stroke="#0b5d3b" stroke-width="2"/>
-  <text font-family="Hind Siliguri, Noto Sans Bengali, sans-serif" font-size="17" font-weight="700" fill="#0b5d3b" letter-spacing="1"><textPath href="#arcTop" startOffset="50%" text-anchor="middle">ফাইযুল কুরআন হিফয মাদরাসা</textPath></text>
-  <text font-family="Hind Siliguri, Noto Sans Bengali, sans-serif" font-size="14" font-weight="600" fill="#0b5d3b" letter-spacing="2"><textPath href="#arcBot" startOffset="50%" text-anchor="middle" dominant-baseline="hanging">★ কাশিয়াডাঙ্গা, রাজশাহী ★</textPath></text>
+  <circle cx="100" cy="100" r="56" fill="#e9f5ee" stroke="#008e48" stroke-width="2"/>
+  <text font-family="Hind Siliguri, Noto Sans Bengali, sans-serif" font-size="17" font-weight="700" fill="#008e48" letter-spacing="1"><textPath href="#arcTop" startOffset="50%" text-anchor="middle">ফাইযুল কুরআন হিফয মাদরাসা</textPath></text>
+  <text font-family="Hind Siliguri, Noto Sans Bengali, sans-serif" font-size="14" font-weight="600" fill="#008e48" letter-spacing="2"><textPath href="#arcBot" startOffset="50%" text-anchor="middle" dominant-baseline="hanging">★ কাশিয়াডাঙ্গা, রাজশাহী ★</textPath></text>
   <!-- rehal stand -->
   <path d="M64 132 L100 112 L136 132 L128 138 L100 122 L72 138 Z" fill="#c9a227"/>
   <!-- open book -->
-  <path d="M100 82 C88 74 74 72 62 74 L62 116 C74 114 88 116 100 124 Z" fill="#0b5d3b"/>
-  <path d="M100 82 C112 74 126 72 138 74 L138 116 C126 114 112 116 100 124 Z" fill="#127a4f"/>
+  <path d="M100 82 C88 74 74 72 62 74 L62 116 C74 114 88 116 100 124 Z" fill="#008e48"/>
+  <path d="M100 82 C112 74 126 72 138 74 L138 116 C126 114 112 116 100 124 Z" fill="#00a556"/>
   <path d="M68 84 C78 83 88 85 96 90 M68 92 C78 91 88 93 96 98 M68 100 C78 99 88 101 96 106 M104 90 C112 85 122 83 132 84 M104 98 C112 93 122 91 132 92 M104 106 C112 101 122 99 132 100" stroke="#fff" stroke-width="2" fill="none" opacity=".85"/>
   <!-- crescent -->
   <path d="M100 52 a10 10 0 1 0 8 16 a8 8 0 1 1 -8 -16z" fill="#c9a227"/>

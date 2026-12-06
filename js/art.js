@@ -1,7 +1,7 @@
 /* Placeholder artwork generator: soft Islamic-geometric SVG images used until real photos are uploaded from the admin panel. */
 (function () {
   const palettes = [
-    ['#0b5d3b', '#127a4f', '#c9a227'],
+    ['#00703a', '#008e48', '#c9a227'],
     ['#0e4d64', '#137c8b', '#e9c46a'],
     ['#3d2c1e', '#7a5c3a', '#e9c46a'],
     ['#1f4e3d', '#2f7d5b', '#f4d35e'],
