@@ -7,19 +7,17 @@
 
   /* ---------- login page ---------- */
   App.pages.login = parts => {
-    const role = ['teacher', 'admin'].includes(parts[0]) ? parts[0] : 'student';
-    const s = App.session(); if (s) setTimeout(() => location.hash = '#/' + s.role, 0);
+    const role = parts[0] === 'admin' ? 'admin' : 'student';
+    const ses = App.session(); if (ses && ['student', 'admin'].includes(ses.role)) setTimeout(() => location.hash = '#/' + ses.role, 0);
     App.onReady(() => App.bindLogin(document.querySelector('.login-card'), role));
-    const label = { student: t('studentLogin'), teacher: t('teacherLogin'), admin: t('adminLogin') }[role];
-    const icon = { student: 'user', teacher: 'book', admin: 'settings' }[role];
-    const others = role === 'student'
-      ? `<div class="divider">${t('staffArea')}</div><div class="staff-links"><button onclick="location.hash='#/login/teacher'">${ic('book')} ${t('teacherLogin')}</button><button onclick="location.hash='#/login/admin'">${ic('settings')} ${t('adminLogin')}</button></div>`
-      : `<div class="divider">${t('more')}</div><div class="staff-links"><button onclick="location.hash='#/login'">${ic('user')} ${t('studentLogin')}</button><button class="${role === 'teacher' ? 'on' : ''}" onclick="location.hash='#/login/teacher'">${ic('book')} ${t('teacher')}</button><button class="${role === 'admin' ? 'on' : ''}" onclick="location.hash='#/login/admin'">${ic('settings')} ${t('admin')}</button></div>`;
+    const label = role === 'admin' ? t('adminLogin') : t('studentLogin');
+    const icon = role === 'admin' ? 'settings' : 'user';
+    const other = role === 'student'
+      ? `<div class="divider">${bi('প্রতিষ্ঠানের দায়িত্বপ্রাপ্ত?', 'Madrasa staff?')}</div><div class="staff-links"><button onclick="location.hash='#/login/admin'">${ic('settings')} ${t('adminLogin')}</button></div>`
+      : `<div class="divider">${t('more')}</div><div class="staff-links"><button onclick="location.hash='#/login'">${ic('user')} ${t('studentLogin')}</button></div>`;
     return `<section class="login-page"><div class="login-card">
       <div class="top"><img src="${App.logo()}" alt=""><span class="role-badge">${ic(icon)} ${label}</span><h2>${esc(c(D().settings.name))}</h2></div>
-      <div class="body">${App.loginForm(role)}${others}
-        ${role === 'student' ? `<div class="divider">${t('newHere')}</div><button class="btn btn-ghost btn-block" onclick="App.openAuth('reg')">${ic('phone')} ${t('quickReg')}</button>` : ''}
-      </div></div></section>`;
+      <div class="body">${App.loginForm(role)}${other}</div></div></section>`;
   };
 
   /* ---------- shared panel shell ---------- */
@@ -53,7 +51,7 @@
   const gradeOf = p => p >= 80 ? 'A+' : p >= 70 ? 'A' : p >= 60 ? 'A-' : p >= 50 ? 'B' : p >= 40 ? 'C' : p >= 33 ? 'D' : 'F';
   const attStats = a => { const v = Object.values(a || {}); const P = v.filter(x => x === 'P').length; return { P, A: v.filter(x => x === 'A').length, L: v.filter(x => x === 'L').length, total: v.length, rate: pct(P, v.length) }; };
   const studentById = id => D().users.student.find(s => s.id === id);
-  const teacherInfo = id => D().teachers.find(x => x.id === id) || { name: { bn: id, en: id }, role: {} };
+  const teacherInfo = id => D().teachers.find(x => x.id === id) || (id === 'admin' ? { name: { bn: 'অ্যাডমিন', en: 'Admin' }, role: {} } : { name: { bn: id, en: id }, role: {} });
 
   /* ---------- image upload helper (resize in browser to keep localStorage small) ---------- */
   App.pickImage = (maxW, cb) => {
@@ -122,24 +120,23 @@
   };
 
   /* ================= TEACHER PANEL ================= */
-  App.pages.teacher = parts => {
-    const s = guard('teacher'); if (!s) return '';
-    const info = teacherInfo(s.id), me = { id: s.id, name: info.name };
-    const tab = parts[0] || 'dash';
+  /* Teacher login was removed at the client's request: these academic tools now live inside the admin panel. */
+  App.pages.teacher = () => { setTimeout(() => location.hash = '#/login/admin', 0); return ''; };
+  function academicView(s, tab) {
+    const info = { name: bi('অ্যাডমিন', 'Admin') };
     const studs = D().users.student;
-    const tabs = [['dash', 'chart', t('dashboard')], ['students', 'users', t('myStudents')], ['attendance', 'calendar', t('takeAttendance')], ['marks', 'file', t('enterMarks')], ['hifz', 'quran', t('hifzLog')], ['notices', 'bell', t('classNotices')]];
     const deptSel = (name, all) => `<select class="input" name="${name}">${all ? `<option value="all">${t('allClasses')}</option>` : ''}${D().departments.map(d => `<option value="${d.id}">${esc(c(d.name))}</option>`).join('')}</select>`;
     const today = DB.today();
     let body = '', title = t('dashboard');
 
     if (tab === 'dash') {
-      title = `${t('welcome')}, ${esc(c(info.name))}`;
+      title = t('overview');
       const marked = studs.filter(x => (D().attendance[x.id] || {})[today]).length;
       body = `<div class="kpis">${kpi('users', 'g', n(studs.length), t('myStudents'))}${kpi('calendar', 'y', n(marked) + '/' + n(studs.length), bi('আজ হাজিরা নেওয়া হয়েছে', 'Marked today'))}${kpi('quran', 'b', n(studs.reduce((a, x) => a + ((D().hifz[x.id] || {}).paras || 0), 0)), bi('মোট পারা সম্পন্ন', 'Total paras done'))}${kpi('bell', 'r', n(D().classNotices.filter(x => x.by === s.id).length), t('classNotices'))}</div>
       <div class="grid g3">${[['attendance', 'calendar', t('takeAttendance')], ['marks', 'file', t('enterMarks')], ['hifz', 'quran', t('hifzLog')]].map(([k, i, l]) => `<a href="#/teacher/${k}" class="card feature" style="border:1px solid var(--line)"><div class="ico">${ic(i)}</div><h3>${l}</h3></a>`).join('')}</div>
       <div class="panel" style="margin-top:22px"><h3>${t('hifzProgress')}</h3><div class="table-wrap"><table><thead><tr><th>${t('name')}</th><th>${t('cls')}</th><th>${t('parasDone')}</th><th style="width:40%">%</th></tr></thead><tbody>${studs.filter(x => ['hifz', 'tasmi'].includes(x.dept)).map(x => { const p = (D().hifz[x.id] || {}).paras || 0; return `<tr><td>${esc(c(x.name))}</td><td>${esc(c(x.cls))}</td><td>${n(p)}/${n(30)}</td><td><div class="progress"><span style="width:${pct(p, 30)}%"></span></div></td></tr>`; }).join('')}</tbody></table></div></div>`;
     } else if (tab === 'students') {
-      title = t('myStudents');
+      title = bi('ছাত্র তালিকা', 'Students');
       body = `<div class="panel"><div class="table-wrap"><table><thead><tr><th>${t('userId')}</th><th>${t('name')}</th><th>${t('cls')}</th><th>${t('roll')}</th><th>${t('rate')}</th><th>${t('guardian')}</th><th>${t('mobile')}</th></tr></thead><tbody>${studs.map(x => `<tr><td>${esc(x.id)}</td><td><b>${esc(c(x.name))}</b></td><td>${esc(c(x.cls))}</td><td>${n(x.roll)}</td><td>${n(attStats(D().attendance[x.id]).rate)}%</td><td>${esc(c(x.guardian))}</td><td><a href="tel:${x.phone}" style="color:var(--green)">${n(x.phone)}</a></td></tr>`).join('')}</tbody></table></div></div>`;
     } else if (tab === 'attendance') {
       title = t('takeAttendance');
@@ -187,10 +184,10 @@
         document.querySelectorAll('[data-delcn]').forEach(b => b.onclick = () => { D().classNotices = D().classNotices.filter(x => x.id !== b.dataset.delcn); DB.save(); App.rerender(); });
       });
       body = `<form class="panel" id="cnForm"><h3>${t('postNotice')}</h3><div class="stack">${deptSel('cls', true)}<textarea class="input" name="text" required rows="3"></textarea><div><button class="btn btn-green">${ic('bell')} ${t('postNotice')}</button></div></div></form>
-        <div class="panel">${D().classNotices.map(x => `<div class="notice-item" style="cursor:default"><div class="notice-date"><b>${n(new Date(x.date).getDate())}</b><small>${new Date(x.date).toLocaleDateString(L() === 'bn' ? 'bn-BD' : 'en-GB', { month: 'short' })}</small></div><div style="flex:1"><h4>${esc(c(x.text))}</h4><p>${x.cls === 'all' ? t('allClasses') : esc(App.deptName(x.cls))} · ${esc(c(teacherInfo(x.by).name))}</p></div>${x.by === s.id ? `<button class="btn btn-sm btn-danger" data-delcn="${x.id}">${ic('trash')}</button>` : ''}</div>`).join('')}</div>`;
+        <div class="panel">${D().classNotices.map(x => `<div class="notice-item" style="cursor:default"><div class="notice-date"><b>${n(new Date(x.date).getDate())}</b><small>${new Date(x.date).toLocaleDateString(L() === 'bn' ? 'bn-BD' : 'en-GB', { month: 'short' })}</small></div><div style="flex:1"><h4>${esc(c(x.text))}</h4><p>${x.cls === 'all' ? t('allClasses') : esc(App.deptName(x.cls))} · ${esc(c(teacherInfo(x.by).name))}</p></div>${true ? `<button class="btn btn-sm btn-danger" data-delcn="${x.id}">${ic('trash')}</button>` : ''}</div>`).join('')}</div>`;
     }
-    return shell('teacher', me, tabs, tab, title, body);
-  };
+    return { title, body };
+  }
 
   /* ================= ADMIN PANEL ================= */
   App.pages.admin = parts => {
@@ -198,7 +195,7 @@
     const me = D().users.admin.find(x => x.id === s.id);
     const tab = parts[0] || 'dash';
     const d = D(), S = d.settings;
-    const tabs = [['dash', 'chart', t('overview')], ['leads', 'phone', t('leads')], ['chats', 'quote', bi('চ্যাট ইনবক্স', 'Chat Inbox')], ['applications', 'file', t('applications')], ['notices', 'bell', t('notices')], ['slider', 'image', t('heroSlider')], ['gallery', 'image', t('gallery')], ['teachers', 'users', t('teachers')], ['accounts', 'lock', t('accounts')], ['settings', 'settings', t('siteSettings')]];
+    const tabs = [['dash', 'chart', t('overview')], ['leads', 'phone', t('leads')], ['chats', 'quote', bi('চ্যাট ইনবক্স', 'Chat Inbox')], ['applications', 'file', t('applications')], ['students', 'users', t('student')], ['attendance', 'calendar', t('takeAttendance')], ['marks', 'file', t('enterMarks')], ['hifz', 'quran', t('hifzLog')], ['classnotices', 'bell', t('classNotices')], ['notices', 'bell', t('notices')], ['slider', 'image', t('heroSlider')], ['gallery', 'image', t('gallery')], ['teachers', 'users', t('teachers')], ['accounts', 'lock', t('accounts')], ['settings', 'settings', t('siteSettings')]];
     const twin = (name, val, area) => `<div class="field"><label>${t('bnText')}</label>${area ? `<textarea name="${name}_bn">${esc(val.bn)}</textarea>` : `<input name="${name}_bn" value="${esc(val.bn)}">`}</div><div class="field"><label>${t('enText')}</label>${area ? `<textarea name="${name}_en">${esc(val.en)}</textarea>` : `<input name="${name}_en" value="${esc(val.en)}">`}</div>`;
     const getTwin = (f, name) => ({ bn: f[name + '_bn'].value, en: f[name + '_en'].value });
     const purposeTag = p => ({ admission: `<span class="tag green">${t('pAdmission')}</span>`, info: `<span class="tag blue">${t('pInfo')}</span>`, donation: `<span class="tag gold">${t('pDonation')}</span>` }[p] || p);
@@ -210,7 +207,9 @@
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = file; a.click();
     };
 
-    if (tab === 'dash') {
+    if (['students', 'attendance', 'marks', 'hifz', 'classnotices'].includes(tab)) {
+      const v = academicView(s, tab === 'classnotices' ? 'notices' : tab); title = v.title; body = v.body;
+    } else if (tab === 'dash') {
       const nl = d.leads.filter(x => x.status === 'new').length, pa = d.applications.filter(x => x.status === 'pending').length;
       body = `<div class="kpis">${kpi('phone', 'r', n(nl), t('newLeads'))}${kpi('file', 'y', n(pa), t('pendingApps'))}${kpi('users', 'g', n(d.users.student.length), t('totalStudents'))}${kpi('book', 'b', n(d.teachers.length), t('totalTeachers'))}</div>
         <div class="grid g2" style="align-items:start">
@@ -298,18 +297,16 @@
           d.attendance[id] = {}; d.results[id] = JSON.parse(JSON.stringify(d.results[d.users.student[0].id])).map(r => ({ ...r, published: false, subjects: r.subjects.map(s => ({ ...s, marks: 0 })) })); d.payments[id] = []; d.hifz[id] = { paras: 0, sabak: { bn: '-', en: '-' }, log: [] };
           DB.save(); App.toast(`${t('saved')}: ${id}`); App.rerender();
         };
-        document.getElementById('tcForm').onsubmit = e => { e.preventDefault(); const f = e.target; const ex = d.users.teacher.find(x => x.id === f.tid.value); ex ? ex.pass = f.pass.value : d.users.teacher.push({ id: f.tid.value, pass: f.pass.value }); DB.save(); App.toast(t('saved')); App.rerender(); };
       });
-      body = `<div class="grid g2" style="align-items:start"><form class="panel" id="stForm"><h3>${ic('user')} ${t('createAccount')}: ${t('student')}</h3><div class="stack">
+      body = `<div style="max-width:640px"><form class="panel" id="stForm"><h3>${ic('user')} ${t('createAccount')}: ${t('student')}</h3><div class="stack">
           <div class="field"><label>${t('name')}</label><input name="name" required></div>
           <div class="form-grid"><div class="field"><label>${t('dept')}</label><select name="dept">${d.departments.map(x => `<option value="${x.id}">${esc(c(x.name))}</option>`).join('')}</select></div><div class="field"><label>${t('residence')}</label><select name="res"><option value="Residential">${t('residential')}</option><option value="Non-residential">${t('nonResidential')}</option><option value="Day-care">${t('dayCare')}</option></select></div>
           <div class="field"><label>${t('dob')}</label><input type="date" name="dob"></div><div class="field"><label>${t('guardian')}</label><input name="guardian"></div>
           <div class="field"><label>${t('mobile')}</label><input name="phone"></div><div class="field"><label>${t('password')}</label><input name="pass" value="1234" required></div></div>
           <button class="btn btn-green">${ic('plus')} ${t('createAccount')}</button></div></form>
-        <form class="panel" id="tcForm"><h3>${ic('book')} ${t('createAccount')}: ${t('teacher')}</h3><div class="stack"><div class="field"><label>${t('teacher')}</label><select name="tid">${d.teachers.map(x => `<option value="${x.id}">${x.id} · ${esc(c(x.name))}</option>`).join('')}</select></div><div class="field"><label>${t('password')}</label><input name="pass" value="1234" required></div><button class="btn btn-green">${ic('check')} ${t('save')}</button></div>
-          <p class="small muted" style="margin-top:12px">${bi('শিক্ষকের তথ্য "শিক্ষকমণ্ডলী" ট্যাব থেকে যোগ করুন, তারপর এখানে লগইন দিন।', 'Add the teacher in the Teachers tab first, then give a login here.')}</p></form></div>
+</div>
         <div class="panel"><h3>${t('student')} (${n(d.users.student.length)})</h3><div class="table-wrap"><table><thead><tr><th>${t('userId')}</th><th>${t('name')}</th><th>${t('cls')}</th><th>${t('mobile')}</th><th>${t('password')}</th></tr></thead><tbody>${d.users.student.map(x => `<tr><td>${x.id}</td><td>${esc(c(x.name))}</td><td>${esc(c(x.cls))}</td><td>${n(x.phone)}</td><td><code>${esc(x.pass)}</code></td></tr>`).join('')}</tbody></table></div></div>
-        <div class="panel"><h3>${t('teacher')} (${n(d.users.teacher.length)})</h3><div class="table-wrap"><table><thead><tr><th>${t('userId')}</th><th>${t('name')}</th><th>${t('password')}</th></tr></thead><tbody>${d.users.teacher.map(x => `<tr><td>${x.id}</td><td>${esc(c(teacherInfo(x.id).name))}</td><td><code>${esc(x.pass)}</code></td></tr>`).join('')}</tbody></table></div></div>`;
+`;
     } else {
       title = t('siteSettings');
       App.onReady(() => {

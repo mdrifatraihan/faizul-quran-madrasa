@@ -26,7 +26,7 @@
         { label: L('ভর্তি', 'Admission'), hl: true, kids: [['#/admission', L('ভর্তি তথ্য', 'Admission Info')], ['#/apply', L('অনলাইন আবেদন', 'Apply Online')], ['#/fees', L('বেতন ও ফি তালিকা', 'Fee Structure')], ['#/faq', L('সাধারণ জিজ্ঞাসা', 'FAQ')]] },
         { to: '#/result', label: L('ফলাফল', 'Result') },
         { to: '#/fee-payment', label: L('ফি পরিশোধ', 'Fees Payment') },
-        { label: L('লগইন', 'Login'), kids: [['#/login', L('ছাত্র লগইন', 'Student Login')], ['#/login/teacher', L('শিক্ষক লগইন', 'Teacher Login')], ['#/login/admin', L('অ্যাডমিন লগইন', 'Admin Login')]] },
+        { label: L('লগইন', 'Login'), kids: [['#/login', L('ছাত্র লগইন', 'Student Login')], ['#/login/admin', L('অ্যাডমিন লগইন', 'Admin Login')]] },
         { to: '#/notices', label: L('নোটিশ', 'Notices') },
         { label: L('যোগাযোগ', 'Contact'), kids: [['#/contact', L('যোগাযোগ ও ঠিকানা', 'Contact & Address')], ['#/donate', L('দান করুন', 'Donate')]] }
       ];
@@ -108,7 +108,7 @@
         </div>
         <div class="container foot-bottom">
           <span>© ${n(new Date().getFullYear())} ${esc(c(S.name))}। ${t('rights')}।</span>
-          <span><a href="#/login/teacher">${ic('lock')} ${t('staffLogin')}</a></span>
+          <span><a href="#/login/admin">${ic('lock')} ${t('adminLogin')}</a></span>
         </div>
       </footer>`;
     },
@@ -122,7 +122,7 @@
       const parts = path.split('/').filter(Boolean);
       const key = parts[0] || '';
       const site = document.getElementById('site');
-      const isPanel = ['student', 'teacher', 'admin'].includes(key);
+      const isPanel = ['student', 'admin'].includes(key);
       const fn = this.pages[key] || this.pages['404'];
       document.documentElement.lang = I18N.lang;
       if (isPanel) {
@@ -213,14 +213,14 @@
     },
 
     loginForm(role, compact) {
-      const demo = { student: ['S-2026-001', '1234'], teacher: ['T-02', '1234'], admin: ['admin', 'admin123'] }[role];
+      const demo = { student: ['S-2026-001', '1234'], admin: ['admin', 'admin123'] }[role];
       return `<form class="stack" id="loginForm">
-        <div class="field"><label>${t('userId')}</label><input name="id" required autocomplete="username" placeholder="${role === 'student' ? 'S-2026-001' : role === 'teacher' ? 'T-02' : 'admin'}"></div>
+        <div class="field"><label>${t('userId')}</label><input name="id" required autocomplete="username" placeholder="${role === 'student' ? 'S-2026-001' : 'admin'}"></div>
         <div class="field"><label>${t('password')}</label><input name="pass" type="password" required autocomplete="current-password"></div>
         <div class="err" id="loginErr"></div>
         <button class="btn btn-green btn-block">${ic('lock')} ${t('loginBtn')}</button>
         <div class="demo-box"><b>${t('demoCreds')}:</b> ${t('userId')} <code>${demo[0]}</code> · ${t('password')} <code>${demo[1]}</code> <button type="button" class="btn btn-sm btn-ghost" id="fillDemo" style="margin-left:6px">${I18N.lang === 'bn' ? 'বসাও' : 'Fill'}</button></div>
-        ${compact ? `<p class="small muted center">${t('staffArea')} <a href="#/login/teacher" style="color:var(--green);font-weight:600">${t('staffLogin')}</a></p>` : `<p class="small muted center">${t('forgot')}</p>`}
+        <p class="small muted center">${t('forgot')}</p>
       </form>`;
     },
     bindLogin(root, role) {
