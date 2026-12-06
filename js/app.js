@@ -51,7 +51,7 @@
       const items = this.nav().map(it => {
         const active = it.home ? route === '' : it.to ? cur === it.to : it.kids.some(k => k[0].split('#').slice(0, 2).join('#') === cur);
         const cls = [active ? 'active' : '', it.hl ? 'hl' : ''].join(' ');
-        if (it.home) return `<li><a href="#/" class="${cls} home-link" aria-label="${it.label}">${ic('home')}<span class="home-txt">${it.label}</span></a></li>`;
+        if (it.home) return `<li><a href="#/" class="${cls} home-link" aria-label="${it.label}">${ic('home')}<img src="${this.logo()}" alt="" class="nav-logo"><span class="home-txt">${it.label}</span></a></li>`;
         if (!it.kids) return `<li><a href="${it.to}" class="${cls}">${it.label}</a></li>`;
         return `<li class="has-dd"><a href="#" class="${cls}" data-dd>${it.label} ${ic('chevDown')}</a><ul class="dropdown">${it.kids.map(k => `<li><a href="${k[0]}">${k[1]}</a></li>`).join('')}</ul></li>`;
       }).join('');
@@ -151,6 +151,9 @@
       nav.querySelectorAll('.dropdown a, li:not(.has-dd)>a').forEach(a => a.addEventListener('click', close));
       this.bindLang();
       App.bindChatbot();
+      const hdr = document.querySelector('.site-header');
+      const onScroll = () => { const y = window.scrollY; if (y > 140) hdr.classList.add('scrolled'); else if (y < 40) hdr.classList.remove('scrolled'); };
+      window.onscroll = onScroll; onScroll();
     },
 
     reveal() {
