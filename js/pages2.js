@@ -116,17 +116,38 @@
   };
 
   /* ---------- Fees Payment ---------- */
+  /* Demo bridge: the website and the management software run on the same address, so a payment made here is
+     dropped into a shared "inbox" that the software reads; the director or office then confirms it.
+     With a real server both will simply use the same database. */
+  const inbox = () => { try { return JSON.parse(localStorage.getItem('fqm_inbox') || '[]'); } catch (e) { return []; } };
+  App.sendToOffice = ev => { const b = inbox(); b.push(ev); localStorage.setItem('fqm_inbox', JSON.stringify(b)); };
+  const MBN = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+  const MEN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  /* find a student in the management software's data (IDs like FQ-26-001) and their unpaid months */
+  const mgmtStudent = id => {
+    let m; try { m = JSON.parse(localStorage.getItem('fqm_db_v1') || 'null'); } catch (e) { m = null; }
+    if (!m || !m.students) return null;
+    const s = m.students.find(x => x.id.toUpperCase() === id && x.status === 'active'); if (!s) return null;
+    const paid = new Set(m.income.filter(x => x.src === 'tuition' && x.sid === s.id).map(x => x.month));
+    const waiting = new Set([...(m.online || []).filter(x => x.status === 'pending' && x.sid === s.id), ...inbox().filter(x => x.sid === s.id)].map(x => x.month));
+    const now = DB.today().slice(0, 7); const Y = now.slice(0, 4); const dues = [];
+    for (let i = 1; i <= 12; i++) { const k = Y + '-' + String(i).padStart(2, '0'); if (k > now) break; if (k < s.admitted.slice(0, 7) || paid.has(k) || waiting.has(k)) continue; dues.push({ key: k, month: { bn: MBN[i - 1] + ' ' + n(Y), en: MEN[i - 1] + ' ' + Y }, amount: s.fee }); }
+    const grp = s.dept === 'general' ? { bn: 'জেনারেল', en: 'General' } : { bn: { hifz: 'হিফয', nazera: 'নাযেরা', prehifz: 'প্রি-হিফয' }[s.dept], en: { hifz: 'Hifz', nazera: 'Nazera', prehifz: 'Pre-Hifz' }[s.dept] };
+    return { id: s.id, mgmt: true, name: { bn: s.name, en: s.nameEn }, cls: grp, roll: s.roll, dues };
+  };
   App.pages['fee-payment'] = () => {
     App.onReady(() => {
       const f = document.getElementById('payForm'), info = document.getElementById('payInfo');
       const lookup = () => {
-        const st = D().users.student.find(x => x.id.toUpperCase() === f.sid.value.trim().toUpperCase());
+        const id = f.sid.value.trim().toUpperCase();
+        let st = D().users.student.find(x => x.id.toUpperCase() === id);
+        if (st) st = { ...st, dues: (D().payments[st.id] || []).map((p, i) => ({ ...p, i })).filter(p => p.status === 'due') };
+        else st = mgmtStudent(id);
         const sel = f.month; sel.innerHTML = '';
         if (!st) { info.innerHTML = ''; sel.innerHTML = `<option value="">—</option>`; f.amount.value = ''; return null; }
-        const due = (D().payments[st.id] || []).map((p, i) => [p, i]).filter(([p]) => p.status === 'due');
         info.innerHTML = `<b>${esc(c(st.name))}</b> · ${esc(c(st.cls))} · ${t('roll')} ${n(st.roll)}`;
-        sel.innerHTML = due.length ? due.map(([p, i]) => `<option value="${i}" data-amt="${p.amount}">${esc(c(p.month))} (৳${n(p.amount)})</option>`).join('') : `<option value="">${L('কোনো বকেয়া নেই', 'No dues')}</option>`;
-        f.amount.value = due.length ? due[0][0].amount : '';
+        sel.innerHTML = st.dues.length ? st.dues.map((p, j) => `<option value="${j}" data-amt="${p.amount}">${esc(c(p.month))} (৳${n(p.amount)})</option>`).join('') : `<option value="">${L('কোনো বকেয়া নেই', 'No dues')}</option>`;
+        f.amount.value = st.dues.length ? st.dues[0].amount : '';
         return st;
       };
       f.sid.oninput = lookup; f.month.onchange = () => { const o = f.month.selectedOptions[0]; f.amount.value = o && o.dataset.amt || ''; };
@@ -134,9 +155,11 @@
         e.preventDefault(); const st = lookup();
         if (!st) return App.toast(L('সঠিক শিক্ষার্থী আইডি দিন', 'Enter a valid student ID'));
         if (f.month.value === '') return App.toast(L('কোনো বকেয়া নেই', 'No dues'));
-        const p = D().payments[st.id][+f.month.value]; p.status = 'paid'; p.date = DB.today(); DB.save();
+        const p = st.dues[+f.month.value];
+        if (!st.mgmt) { const w = D().payments[st.id][p.i]; w.status = 'paid'; w.date = DB.today(); DB.save(); }
         const trx = 'TRX' + Date.now().toString(36).toUpperCase();
-        document.getElementById('payBox').innerHTML = `<div class="success">${ic('check')}<h3>${L('পেমেন্ট সফল হয়েছে (ডেমো)', 'Payment successful (demo)')}</h3><p class="muted">${esc(c(st.name))} · ${esc(c(p.month))} · ৳${n(p.amount)} · ${f.method.value}</p><p class="small muted">${L('ট্রানজেকশন আইডি', 'Transaction ID')}: <b>${trx}</b></p><div class="toolbar" style="justify-content:center;margin-top:14px"><button class="btn btn-ghost btn-sm" onclick="window.print()">${ic('printer')} ${L('রসিদ প্রিন্ট', 'Print receipt')}</button><a class="btn btn-green btn-sm" href="#/fee-payment" onclick="setTimeout(()=>App.rerender(),0)">${L('আরেকটি পেমেন্ট', 'Another payment')}</a></div></div>`;
+        App.sendToOffice({ id: 'W' + Date.now().toString(36), type: 'fee', ts: Date.now(), sid: st.id, name: c(st.name), cls: c(st.cls), month: p.key, monthLabel: c(p.month), amount: p.amount, method: f.method.value, trx });
+        document.getElementById('payBox').innerHTML = `<div class="success">${ic('check')}<h3>${L('পেমেন্ট সফল হয়েছে (ডেমো)', 'Payment successful (demo)')}</h3><p class="muted">${esc(c(st.name))} · ${esc(c(p.month))} · ৳${n(p.amount)} · ${f.method.value}</p><p class="small muted">${L('ট্রানজেকশন আইডি', 'Transaction ID')}: <b>${trx}</b></p><p class="small muted">${L('মাদরাসা অফিস যাচাই করলেই আপনার বেতন জমা হয়ে যাবে।', 'Your fee is recorded as soon as the madrasa office confirms it.')}</p><div class="toolbar" style="justify-content:center;margin-top:14px"><button class="btn btn-ghost btn-sm" onclick="window.print()">${ic('printer')} ${L('রসিদ প্রিন্ট', 'Print receipt')}</button><a class="btn btn-green btn-sm" href="#/fee-payment" onclick="setTimeout(()=>App.rerender(),0)">${L('আরেকটি পেমেন্ট', 'Another payment')}</a></div></div>`;
       };
       lookup();
     });
@@ -148,7 +171,7 @@
         <div class="form-grid"><div class="field"><label>${t('month')}</label><select name="month"></select></div><div class="field"><label>${t('amount')} (৳)</label><input name="amount" readonly></div></div>
         <div class="field"><label>${L('পেমেন্ট মাধ্যম', 'Payment method')}</label><div class="pay-opts">${m('bKash', 'bKash', '#e2136e')}${m('Nagad', 'Nagad', '#f7941d')}${m('Rocket', 'Rocket', '#8c3494')}</div></div>
         <button class="btn btn-green btn-block">${ic('lock')} ${L('পেমেন্ট করুন', 'Pay now')}</button>
-        <div class="demo-box">${L('ডেমো: আইডি', 'Demo: ID')} <code>S-2026-001</code>. ${L('আসল সাইটে এখানে bKash/Nagad পেমেন্ট গেটওয়ে যুক্ত হবে।', 'On the real site this connects to the bKash/Nagad payment gateway.')}</div>
+        <div class="demo-box">${L('ডেমো: আইডি', 'Demo: ID')} <code>S-2026-001</code> ${L('বা ম্যানেজমেন্ট সফটওয়্যারের যেকোনো আইডি, যেমন', 'or any management-software ID, e.g.')} <code>FQ-26-001</code>. ${L('আসল সাইটে এখানে bKash/Nagad পেমেন্ট গেটওয়ে যুক্ত হবে।', 'On the real site this connects to the bKash/Nagad payment gateway.')}</div>
       </form></div></div></section>`;
   };
 })();

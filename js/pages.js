@@ -217,7 +217,9 @@
         D().applications.unshift({ id, date: DB.today(), status: 'pending', ...f });
         D().leads.unshift({ id: DB.uid('L'), name: f.guardian, phone: f.phone, purpose: 'admission', note: (I18N.lang === 'bn' ? 'অনলাইন আবেদন ' : 'Online application ') + id, date: DB.today(), status: 'new' });
         DB.save();
-        e.target.outerHTML = `<div class="success">${ic('check')}<h3>${t('appDone')} ${n(id)}</h3><p class="muted">${t('appNext')}</p><a href="#/" class="btn btn-green" style="margin-top:16px">${t('home')}</a></div>`;
+        const fee = D().fees[0][f.residence] || D().fees[0].res; const paid = !!f.payNow; const trx = paid ? 'TRX' + Date.now().toString(36).toUpperCase() : '';
+        App.sendToOffice && App.sendToOffice({ id: 'W' + Date.now().toString(36), type: 'admission', ts: Date.now(), webId: id, name: f.student, guardian: f.guardian, phone: f.phone, dept: f.dept, residence: f.residence, amount: paid ? fee : 0, method: paid ? f.method : '', trx });
+        e.target.outerHTML = `<div class="success">${ic('check')}<h3>${t('appDone')} ${n(id)}</h3>${paid ? `<p class="muted">${I18N.lang === 'bn' ? 'ভর্তি ফি' : 'Admission fee'} ৳${n(fee)} · ${esc(f.method)} · TrxID <b>${trx}</b></p>` : ''}<p class="muted">${t('appNext')}</p><a href="#/" class="btn btn-green" style="margin-top:16px">${t('home')}</a></div>`;
         window.scrollTo({ top: 200, behavior: 'smooth' });
       };
     });
@@ -236,6 +238,9 @@
         <div class="field"><label>${t('guardian')} <span class="req">*</span></label><input name="guardian" required></div>
         <div class="field"><label>${t('mobile')} <span class="req">*</span></label><input name="phone" required inputmode="numeric" pattern="01[3-9][0-9]{8}" placeholder="01XXXXXXXXX"></div>
         <div class="field full"><label>${t('address')}</label><textarea name="address"></textarea></div>
+        <div class="form-section-title">${I18N.lang === 'bn' ? 'ভর্তি ফি (অনলাইনে)' : 'Admission fee (online)'}</div>
+        <div class="field full"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="payNow" value="1" checked style="width:auto"> ${I18N.lang === 'bn' ? 'এখনই bKash/Nagad/Rocket এ ভর্তি ফি দিন' : 'Pay the admission fee now with bKash/Nagad/Rocket'} <span class="muted">(৳${n(D().fees[0].res)} / ৳${n(D().fees[0].non)} / ৳${n(D().fees[0].day)})</span></label>
+          ${r('method', [['bKash', 'bKash'], ['Nagad', 'Nagad'], ['Rocket', 'Rocket']])}<small class="muted">${I18N.lang === 'bn' ? 'ডেমো: পেমেন্ট সফল ধরে নেওয়া হবে। মাদরাসা অফিস যাচাই করে ভর্তি নিশ্চিত করবে।' : 'Demo: payment is assumed successful. The madrasa office verifies it and confirms the admission.'}</small></div>
         <div class="full"><button class="btn btn-green btn-block">${ic('check')} ${t('submit')}</button></div>
       </form></div></div></section>`;
   };
