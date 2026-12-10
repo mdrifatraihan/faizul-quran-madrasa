@@ -93,8 +93,8 @@
   /* ---------- store ---------- */
   const KEY = 'fqm_db_v1';
   M.load = () => {
-    try { const s = localStorage.getItem(KEY); if (s) { M.db = JSON.parse(s); return; } } catch (e) {}
-    M.db = M.seed(); M.save();
+    try { const s = localStorage.getItem(KEY); if (s) { M.db = JSON.parse(s); M.fix && M.fix(); return; } } catch (e) {}
+    M.db = M.seed(); M.fix && M.fix(); M.save();
   };
   M.save = () => { try { localStorage.setItem(KEY, JSON.stringify(M.db)); } catch (e) { console.warn(e); } };
   M.reset = () => { localStorage.removeItem(KEY); M.load(); };
@@ -105,29 +105,61 @@
   };
 
   /* ---------- auth & permissions ---------- */
-  M.MODULES = [
-    { k: 'dashboard', g: 'main', icon: 'grid', bn: 'ড্যাশবোর্ড', en: 'Dashboard' },
-    { k: 'students', g: 'edu', icon: 'users', bn: 'ছাত্র-ছাত্রী', en: 'Students' },
-    { k: 'admission', g: 'edu', icon: 'userPlus', bn: 'ভর্তি ও টিসি', en: 'Admission & TC' },
-    { k: 'attendance', g: 'edu', icon: 'clipboard', bn: 'হাজিরা', en: 'Attendance' },
-    { k: 'hifz', g: 'edu', icon: 'quran', bn: 'হিফয রেকর্ড', en: 'Hifz record' },
-    { k: 'academic', g: 'edu', icon: 'book', bn: 'শিক্ষক প্যানেল', en: 'Teacher panel' },
-    { k: 'exams', g: 'edu', icon: 'gradcap', bn: 'পরীক্ষা ও ফলাফল', en: 'Exams & results' },
-    { k: 'income', g: 'acc', icon: 'trendUp', bn: 'আয়', en: 'Income' },
-    { k: 'expense', g: 'acc', icon: 'trendDown', bn: 'ব্যয়', en: 'Expenses' },
-    { k: 'reports', g: 'acc', icon: 'pie', bn: 'খাতওয়ারি রিপোর্ট', en: 'Head-wise report' },
-    { k: 'budget', g: 'acc', icon: 'file', bn: 'মাসিক বাজেট শিট', en: 'Monthly budget sheet' },
-    { k: 'dues', g: 'acc', icon: 'alert', bn: 'বকেয়া', en: 'Dues' },
-    { k: 'salary', g: 'acc', icon: 'wallet', bn: 'বেতন শিট', en: 'Salary sheet' },
-    { k: 'donors', g: 'acc', icon: 'heart', bn: 'দাতা ও রশিদ', en: 'Donors & receipts' },
-    { k: 'store', g: 'ops', icon: 'box', bn: 'খাদ্য ভাণ্ডার', en: 'Food store' },
-    { k: 'sms', g: 'ops', icon: 'msg', bn: 'অভিভাবক SMS', en: 'Guardian SMS' },
-    { k: 'activity', g: 'ops', icon: 'activity', bn: 'কার্যক্রম লগ', en: 'Activity log' },
-    { k: 'access', g: 'ops', icon: 'key', bn: 'ব্যবহারকারী ও অনুমতি', en: 'Users & access' },
+  /* Menu tree: groups with sub-items (like a classic admin panel). Each leaf id is also its permission key. */
+  M.MENU = [
+    { id: 'dashboard', icon: 'grid', bn: 'ড্যাশবোর্ড', en: 'Dashboard', href: 'dashboard' },
+    { id: 'g-stu', icon: 'users', bn: 'ছাত্র-ছাত্রী', en: 'Students', kids: [
+      { id: 'students', href: 'students', bn: 'ছাত্র তালিকা', en: 'Student list', solo: ['আমার ছাত্র', 'My students'] },
+      { id: 'admission', href: 'admission/new', bn: 'নতুন ভর্তি', en: 'New admission' },
+      { id: 'apps', href: 'admission/apps', bn: 'অনলাইন আবেদন', en: 'Online applications' },
+      { id: 'tc', href: 'admission/tc', bn: 'টিসি (ছাড়পত্র)', en: 'TC (transfer)' } ] },
+    { id: 'g-att', icon: 'clipboard', bn: 'হাজিরা', en: 'Attendance', kids: [
+      { id: 'attendance', href: 'attendance', bn: 'আজকের হাজিরা', en: "Today's attendance", solo: ['হাজিরা', 'Attendance'] },
+      { id: 'att-report', href: 'attendance/report', bn: 'হাজিরা রিপোর্ট', en: 'Attendance report' } ] },
+    { id: 'g-hifz', icon: 'quran', bn: 'হিফয বিভাগ', en: 'Hifz section', kids: [
+      { id: 'hifz', href: 'hifz', bn: 'দৈনিক সবক রেকর্ড', en: 'Daily lesson record' },
+      { id: 'hifz-progress', href: 'hifz/progress', bn: 'ছাত্রের অগ্রগতি', en: 'Student progress' } ] },
+    { id: 'syllabus', icon: 'book', bn: 'সিলেবাস অগ্রগতি', en: 'Syllabus progress', href: 'syllabus' },
+    { id: 'g-exam', icon: 'gradcap', bn: 'পরীক্ষা', en: 'Exams', kids: [
+      { id: 'routine', href: 'exams/routine', bn: 'পরীক্ষার রুটিন', en: 'Exam routine' },
+      { id: 'marks', href: 'exams/marks', bn: 'নম্বর দিন', en: 'Enter marks' },
+      { id: 'admit', href: 'exams/admit', bn: 'প্রবেশপত্র', en: 'Admit cards' },
+      { id: 'results', href: 'exams/results', bn: 'ফলাফল', en: 'Results' } ] },
+    { id: 'g-acc', icon: 'wallet', bn: 'হিসাব', en: 'Accounts', kids: [
+      { id: 'online', href: 'online', bn: 'অনলাইন পেমেন্ট', en: 'Online payments' },
+      { id: 'income', href: 'income', bn: 'আয় / ফি আদায়', en: 'Income / fee collection' },
+      { id: 'expense', href: 'expense', bn: 'ব্যয়', en: 'Expenses' },
+      { id: 'dues', href: 'dues', bn: 'বকেয়া', en: 'Dues', solo: ['বকেয়া বেতন', 'Dues'] },
+      { id: 'report', href: 'report', bn: 'মাসিক রিপোর্ট', en: 'Monthly report' } ] },
+    { id: 'g-staff', icon: 'idcard', bn: 'শিক্ষক ও স্টাফ', en: 'Teachers & staff', kids: [
+      { id: 'teachers', href: 'teachers', bn: 'শিক্ষক তালিকা', en: 'Teacher list' },
+      { id: 'salary', href: 'salary', bn: 'বেতন শিট', en: 'Salary sheet' } ] },
+    { id: 'g-notice', icon: 'bell', bn: 'নোটিশ', en: 'Notices', kids: [
+      { id: 'notice-new', href: 'notices/new', bn: 'নোটিশ দিন', en: 'Post a notice' },
+      { id: 'notices', href: 'notices', bn: 'সব নোটিশ', en: 'All notices', solo: ['নোটিশ', 'Notices'] } ] },
+    { id: 'g-set', icon: 'key', bn: 'সেটিংস', en: 'Settings', kids: [
+      { id: 'users', href: 'users', bn: 'ইউজার ও পাসওয়ার্ড', en: 'Users & passwords' },
+      { id: 'info', href: 'info', bn: 'মাদরাসার তথ্য', en: 'Madrasa info' } ] },
   ];
-  M.GROUPS = { main: ['', ''], edu: ['শিক্ষা কার্যক্রম', 'Academics'], acc: ['হিসাব', 'Accounts'], ops: ['অন্যান্য', 'Operations'] };
-  M.modName = (k) => { const m = M.MODULES.find((x) => x.k === k); return m ? T(m.bn, m.en) : k; };
-  M.can = (k) => { if (!M.user) return false; if (M.user.role === 'director') return true; if (k === 'access') return false; return (M.db.perms[M.user.role] || []).includes(k); };
+  M.LEAVES = M.MENU.flatMap((g) => (g.kids ? g.kids.map((k) => ({ ...k, g })) : [{ ...g, g: null }]));
+  /* which menu items each panel gets (director gets everything) */
+  M.ACCESS = {
+    accountant: ['dashboard', 'online', 'income', 'expense', 'dues', 'report', 'salary', 'notices'],
+    hifz: ['dashboard', 'students', 'attendance', 'hifz', 'hifz-progress', 'syllabus', 'marks', 'results', 'notices'],
+    general: ['dashboard', 'students', 'attendance', 'syllabus', 'marks', 'results', 'notices'],
+    office: ['dashboard', 'online', 'students', 'admission', 'apps', 'tc', 'attendance', 'att-report', 'routine', 'admit', 'dues', 'notice-new', 'notices'],
+  };
+  const ALIAS = { exams: ['routine', 'admit', 'results', 'marks'], budget: ['report'], reports: ['report'], academic: ['syllabus', 'marks'] };
+  M.can = (k) => {
+    if (!M.user) return false;
+    if (ALIAS[k]) return ALIAS[k].some(M.can);
+    if (M.user.role === 'director') return M.LEAVES.some((l) => l.id === k);
+    if (k === 'notice-new') return (M.db.noticeRoles || []).includes(M.user.role);
+    return (M.ACCESS[M.user.role] || []).includes(k);
+  };
+  M.canConfirm = () => M.user && ['director', 'office'].includes(M.user.role);
+  M.leafFor = (r) => { const h = [r.name, ...r.args].join('/'); let best = null; for (const l of M.LEAVES) if ((h === l.href || h.startsWith(l.href + '/')) && (!best || l.href.length > best.href.length)) best = l; if (!best) best = M.LEAVES.find((l) => l.href.startsWith(r.name + '/') && M.can(l.id)) || M.LEAVES.find((l) => l.href.startsWith(r.name + '/')) || null; return best; };
+  M.modName = (k) => { const l = M.LEAVES.find((x) => x.id === k); return l ? T(l.bn, l.en) : k; };
   M.scope = () => { const r = M.user && M.user.role; return r === 'hifz' ? ['hifz', 'nazera', 'prehifz'] : r === 'general' ? ['general'] : ['hifz', 'nazera', 'prehifz', 'general']; };
   M.students = (all) => M.db.students.filter((s) => (all || s.status === 'active') && M.scope().includes(s.dept));
   M.staffById = (id) => M.db.staff.find((s) => s.id === id);
@@ -276,60 +308,60 @@
   M.setLang = (l) => { M.lang = l; localStorage.setItem('fqm_lang', l); document.documentElement.lang = l; M.route(); };
 
   M.alerts = () => {
-    const out = []; const d = M.dues(); const cm = M.curMonth(); const today = M.today();
-    const many = d.filter((x) => x.months.length >= 3);
+    const out = []; const today = M.today();
+    const pend = (M.db.online || []).filter((x) => x.status === 'pending');
+    if (M.can('online') && pend.length) out.push({ t: 'blue', icon: 'globe', bn: `ওয়েবসাইট থেকে ${N(pend.length)}টি পেমেন্ট যাচাইয়ের অপেক্ষায়`, en: `${pend.length} website payments waiting for confirmation`, go: 'online' });
+    const apps = M.db.apps.filter((a) => a.status === 'pending');
+    if (M.can('apps') && apps.length) out.push({ t: 'blue', icon: 'userPlus', bn: `${N(apps.length)}টি নতুন ভর্তির আবেদন`, en: `${apps.length} new admission applications`, go: 'admission/apps' });
+    const many = M.dues().filter((x) => x.months.length >= 3);
     if (M.can('dues') && many.length) out.push({ t: 'red', icon: 'alert', bn: `${N(many.length)} জন ছাত্রের ৩ মাস বা তার বেশি বেতন বকেয়া`, en: `${many.length} students have 3+ months of dues`, go: 'dues' });
-    const low = M.db.store.filter((x) => x.stock <= x.min);
-    if (M.can('store') && low.length) out.push({ t: 'amber', icon: 'box', bn: `ভাণ্ডারে কম মজুদ: ${low.map((x) => x.name).join(', ')}`, en: `Low stock: ${low.map((x) => x.nameEn).join(', ')}`, go: 'store' });
-    const att = M.db.attendance[today] || {}; const scope = M.students();
-    const missing = [...new Set(scope.filter((s) => !att[s.id]).map((s) => groupName(s)))];
+    const att = M.db.attendance[today] || {};
+    const missing = [...new Set(M.students().filter((s) => !att[s.id]).map((s) => groupName(s)))];
     if (M.can('attendance') && missing.length && new Date().getDay() !== 5) out.push({ t: 'amber', icon: 'clipboard', bn: `আজ এখনো হাজিরা নেওয়া হয়নি: ${missing.slice(0, 3).join(', ')}`, en: `Attendance not taken today: ${missing.slice(0, 3).join(', ')}`, go: 'attendance' });
-    const ab = scope.filter((s) => att[s.id] === 'A').length;
-    if (M.can('attendance') && ab) out.push({ t: 'blue', icon: 'users', bn: `আজ ${N(ab)} জন অনুপস্থিত, অভিভাবককে SMS পাঠানো যায়`, en: `${ab} absent today; guardians can be notified`, go: 'attendance' });
-    const ex = M.db.exams.find((e) => e.status === 'upcoming');
-    if (ex && M.can('exams')) { const days = Math.round((new Date(ex.start) - new Date(today)) / 864e5); out.push({ t: 'green', icon: 'gradcap', bn: `${ex.name} শুরু হতে ${N(days)} দিন বাকি; প্রবেশপত্র বিতরণ চলছে`, en: `${ex.nameEn} starts in ${days} days; admit cards being issued`, go: 'exams' }); }
-    if (M.can('budget')) { const b = M.db.budget; for (const h of Object.keys(b.expense)) { const a = M.sum(M.expIn(cm).filter((x) => x.head === h)); if (a > b.expense[h]) out.push({ t: 'red', icon: 'trendDown', bn: `এ মাসে "${expName(h)}" খাতে বাজেটের চেয়ে ${tk(a - b.expense[h])} বেশি খরচ`, en: `"${expName(h)}" is ${tk(a - b.expense[h])} over budget this month`, go: 'budget' }); } }
-    if (M.can('salary')) { const sh = M.db.salary[cm] || {}; const unpaid = M.db.staff.filter((s) => !(sh[s.id] && sh[s.id].paid)).length; const pm = M.addDays(cm + '-01', -1).slice(0, 7); const shp = M.db.salary[pm] || {}; const up2 = M.db.staff.filter((s) => !(shp[s.id] && shp[s.id].paid)).length; if (up2) out.push({ t: 'amber', icon: 'wallet', bn: `${fmtMonth(pm)} মাসের ${N(up2)} জনের বেতন বাকি`, en: `${up2} salaries pending for ${fmtMonth(pm)}`, go: 'salary' }); void unpaid; }
     return out;
   };
-  M.alertHtml = (a) => `<div class="alert a-${a.t}">${ic(a.icon)}<div><b>${T(a.bn, a.en)}</b>${a.go ? `<small><a href="#/${a.go}">${T('দেখুন', 'Open')} →</a></small>` : ''}</div></div>`;
+  M.alertHtml = (a) => `<a class="alert a-${a.t}" href="#/${a.go}">${ic(a.icon)}<div><b>${T(a.bn, a.en)}</b><small>${T('দেখুন', 'Open')} →</small></div></a>`;
 
+  M.badge = (id) => {
+    if (id === 'online') return (M.db.online || []).filter((x) => x.status === 'pending').length;
+    if (id === 'apps') return M.db.apps.filter((a) => a.status === 'pending').length;
+    return 0;
+  };
+  const em = (id) => (M.badge(id) ? `<em>${N(M.badge(id))}</em>` : '');
   M.shell = () => {
-    const u = M.user; const cur = M.parse().name;
-    let nav = ''; let lastG = null;
-    for (const m of M.MODULES) {
-      if (!M.can(m.k)) continue;
-      if (m.g !== lastG) { lastG = m.g; if (M.GROUPS[m.g][0]) nav += `<div class="side-group">${T(...M.GROUPS[m.g])}</div>`; }
-      let pill = '';
-      if (m.k === 'dues') pill = `<span class="pill">${N(M.dues().filter((x) => x.months.length >= 2).length)}</span>`;
-      if (m.k === 'admission') { const p = M.db.apps.filter((a) => a.status === 'pending').length; if (p) pill = `<span class="pill">${N(p)}</span>`; }
-      nav += `<a class="side-link ${cur === m.k ? 'on' : ''}" href="#/${m.k}">${ic(m.icon)}<span>${T(m.bn, m.en)}</span>${pill}</a>`;
+    const u = M.user; const leaf = M.leafFor(M.parse()) || M.LEAVES[0];
+    let nav = '';
+    for (const g of M.MENU) {
+      if (!g.kids) { if (M.can(g.id)) nav += `<a class="sm-item ${leaf.id === g.id ? 'on' : ''}" href="#/${g.href}">${ic(g.icon)}<span>${T(g.bn, g.en)}</span>${em(g.id)}</a>`; continue; }
+      const kids = g.kids.filter((k) => M.can(k.id)); if (!kids.length) continue;
+      if (kids.length === 1) { const k = kids[0]; const lbl = k.solo || [k.bn, k.en]; nav += `<a class="sm-item ${leaf.id === k.id ? 'on' : ''}" href="#/${k.href}">${ic(g.icon)}<span>${T(lbl[0], lbl[1])}</span>${em(k.id)}</a>`; continue; }
+      const open = leaf.g && leaf.g.id === g.id; const cnt = kids.reduce((a, k) => a + M.badge(k.id), 0);
+      nav += `<div class="sm-grp ${open ? 'open' : ''}"><button class="sm-item sm-head ${open ? 'act' : ''}" data-grp-toggle>${ic(g.icon)}<span>${T(g.bn, g.en)}</span>${cnt ? `<em class="gcnt">${N(cnt)}</em>` : ''}<i class="chev">${ic('chevRight')}</i></button><div class="sm-kids">${kids.map((k) => `<a class="${leaf.id === k.id ? 'on' : ''}" href="#/${k.href}">${T(k.bn, k.en)}${em(k.id)}</a>`).join('')}</div></div>`;
     }
-    const bn = ['dashboard', ...M.MODULES.filter((m) => m.k !== 'dashboard' && M.can(m.k)).map((m) => m.k).slice(0, 3)];
+    nav += `<button class="sm-item" id="logoutBtn">${ic('logout')}<span>${T('লগআউট', 'Log out')}</span></button>`;
     const alerts = M.alerts();
     return `
     <div class="app" id="app">
+      <header class="topbar">
+        <a class="tb-brand" href="#/dashboard"><img src="../assets/img/logo.svg" alt=""><span><b>${T('ফাইযুল কুরআন হিফয মাদরাসা', 'Faizul Quran Hifz Madrasa')}</b><small>${T('ম্যানেজমেন্ট সফটওয়্যার', 'Management software')}</small></span></a>
+        <a class="tb-btn tb-home" href="#/dashboard" title="${T('ড্যাশবোর্ড', 'Dashboard')}">${ic('home')}</a>
+        <button class="tb-btn" id="menuBtn" aria-label="menu">${ic('menu')}</button>
+        <div class="tb-right">
+          <div class="lang"><button data-lang="bn" class="${M.lang === 'bn' ? 'on' : ''}">বাং</button><button data-lang="en" class="${M.lang === 'en' ? 'on' : ''}">EN</button></div>
+          <div style="position:relative"><button class="tb-btn" id="bellBtn" aria-label="alerts">${ic('bell')}${alerts.length ? `<span class="dot">${N(alerts.length)}</span>` : ''}</button>
+            <div class="pop" id="bellPop"><div class="pop-h">${T('জরুরি কাজ', 'To do')}</div><div class="list" style="padding:10px">${alerts.map(M.alertHtml).join('') || `<div class="empty">${T('সব ঠিক আছে', 'All clear')}</div>`}</div></div></div>
+        </div>
+      </header>
       <aside class="side">
-        <div class="side-brand"><img src="../assets/img/logo.svg" alt=""><div><b>${T('ফাইযুল কুরআন', 'Faizul Quran')}</b><span>${T('ম্যানেজমেন্ট সিস্টেম', 'Management System')}</span></div></div>
-        <nav class="side-nav">${nav}</nav>
-        <div class="side-user">${avatar(u)}<div style="min-width:0"><b>${esc(nm(u))}</b><small>${roleName(u.role)}</small></div><button id="logoutBtn" title="${T('লগআউট', 'Log out')}">${ic('logout')}</button></div>
+        <div class="side-who"><span>${T('লগইন', 'Login as')}:</span> <span class="role-chip" style="background:${M.ROLES[u.role].color}">${roleName(u.role)}</span><div class="who-name">${esc(nm(u))}</div></div>
+        <nav class="side-menu">${nav}</nav>
       </aside>
       <div class="scrim" id="scrim"></div>
       <div class="main">
-        <div class="demo-ribbon">${T('ডেমো সংস্করণ · সব তথ্য নমুনা, শুধু এই ব্রাউজারে সংরক্ষিত', 'Demo version · all data is sample data, saved only in this browser')}</div>
-        <header class="top">
-          <button class="icon-btn menu-btn" id="menuBtn" aria-label="menu">${ic('menu')}</button>
-          <div style="min-width:0"><div class="crumb">${T('ফাইযুল কুরআন হিফয মাদরাসা', 'Faizul Quran Hifz Madrasa')}</div><h1 id="pageTitle"></h1></div>
-          <div class="top-actions">
-            <div class="lang"><button data-lang="bn" class="${M.lang === 'bn' ? 'on' : ''}">বাং</button><button data-lang="en" class="${M.lang === 'en' ? 'on' : ''}">EN</button></div>
-            <div style="position:relative"><button class="icon-btn" id="bellBtn" aria-label="alerts">${ic('bell')}${alerts.length ? `<span class="dot">${N(alerts.length)}</span>` : ''}</button>
-              <div class="pop" id="bellPop"><div class="pop-h">${T('সতর্কবার্তা', 'Alerts')}<span class="badge b-red">${N(alerts.length)}</span></div><div class="list" style="padding:10px">${alerts.map(M.alertHtml).join('') || `<div class="empty">${T('সব ঠিক আছে', 'All clear')}</div>`}</div></div></div>
-            <div class="top-user">${avatar(u)}<div class="tu-text"><b>${esc(nm(u))}</b><small>${roleName(u.role)}</small></div></div>
-          </div>
-        </header>
+        <div class="demo-ribbon">${T('ডেমো সংস্করণ · সব তথ্য নমুনা, শুধু এই ব্রাউজারে সংরক্ষিত', 'Demo version · sample data, saved only in this browser')}</div>
+        <div class="page-title">${ic(leaf.g ? leaf.g.icon : leaf.icon)}<h1 id="pageTitle"></h1>${leaf.g ? `<span class="crumb">${T(leaf.g.bn, leaf.g.en)}</span>` : ''}</div>
         <main class="view fade-in" id="view"></main>
       </div>
-      <nav class="bnav">${bn.map((k) => { const m = M.MODULES.find((x) => x.k === k); return `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${ic(m.icon)}<span>${T(m.bn, m.en).split(' ')[0]}</span></a>`; }).join('')}<a href="#" id="moreBtn">${ic('menu')}<span>${T('আরও', 'More')}</span></a></nav>
     </div>`;
   };
 
@@ -341,11 +373,12 @@
     M.user = sess ? M.db.users.find((x) => x.u === sess) : null;
     $('#tip') && $('#tip').classList.remove('on');
     if (!M.user || r.name === 'login') { if (M.user && r.name === 'login') return M.go('dashboard'); $('#root').innerHTML = M.views.login.render(); M.views.login.bind && M.views.login.bind(); document.title = T('লগইন', 'Login') + ' · ' + T('ফাইযুল কুরআন ম্যানেজমেন্ট', 'Faizul Quran Management'); return; }
-    let name = r.name; if (!M.views[name]) name = 'dashboard';
-    if (!M.can(name)) { name = 'dashboard'; }
+    M.syncInbox && M.syncInbox();
+    let leaf = M.leafFor(r);
+    if (!leaf || !M.can(leaf.id)) { if (r.name !== 'dashboard') return M.go('dashboard'); leaf = M.LEAVES[0]; }
+    const name = r.name; const v = M.views[name] || M.views.dashboard;
     $('#root').innerHTML = M.shell();
-    const v = M.views[name];
-    const title = M.modName(name);
+    const title = T(leaf.bn, leaf.en);
     $('#pageTitle').textContent = title; document.title = title + ' · ' + T('ফাইযুল কুরআন ম্যানেজমেন্ট', 'Faizul Quran Management');
     try { $('#view').innerHTML = v.render(r.args); v.bind && v.bind(r.args); } catch (e) { console.error(e); $('#view').innerHTML = `<div class="card card-b">${T('ত্রুটি', 'Error')}: ${esc(e.message)}</div>`; }
     window.scrollTo(0, 0);
@@ -358,8 +391,9 @@
     if (t.closest('[data-close]') || t.id === 'modal') return M.close();
     const l = t.closest('[data-lang]'); if (l) return M.setLang(l.dataset.lang);
     if (t.closest('#logoutBtn')) return M.logout();
-    if (t.closest('#menuBtn') || t.closest('#moreBtn')) { e.preventDefault(); return $('#app').classList.toggle('open'); }
-    if (t.closest('#scrim') || t.closest('.side-link')) $('#app') && $('#app').classList.remove('open');
+    if (t.closest('#menuBtn')) { e.preventDefault(); return $('#app').classList.toggle(window.innerWidth > 980 ? 'mini' : 'open'); }
+    const gt = t.closest('[data-grp-toggle]'); if (gt) { const g = gt.parentElement; const was = g.classList.contains('open'); $$('.sm-grp.open').forEach((x) => x.classList.remove('open')); if (!was) g.classList.add('open'); return; }
+    if (t.closest('#scrim') || t.closest('.sm-kids a') || t.closest('a.sm-item')) $('#app') && $('#app').classList.remove('open');
     if (t.closest('#bellBtn')) return $('#bellPop').classList.toggle('on');
     if (!t.closest('#bellPop')) $('#bellPop') && $('#bellPop').classList.remove('on');
     const x = t.closest('[data-xls]'); if (x) { const el = document.getElementById(x.dataset.xls); return M.csv((el.dataset.name || 'report') + '-' + M.today(), M.tableToRows(el)); }

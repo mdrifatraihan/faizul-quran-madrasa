@@ -80,16 +80,15 @@
   /* ================= ADMISSION & TC ================= */
   M.views.admission = {
     render(args) {
-      const tab = args[0] === 'new' ? 'new' : args[0] === 'tc' ? 'tc' : st.admTab || 'apps';
+      const tab = ['new', 'tc'].includes(args[0]) ? args[0] : 'apps';
       const pend = M.db.apps.filter((a) => a.status === 'pending');
       const flow = [['userPlus', 'ভর্তি', 'Admission'], ['users', 'ক্লাস ও হাজিরা', 'Class & attendance'], ['gradcap', 'পরীক্ষা ও প্রবেশপত্র', 'Exams & admit card'], ['trophy', 'ফলাফল', 'Results'], ['userX', 'টিসি', 'TC']];
       let body = '';
-      if (tab === 'apps') body = M.card(T('অনলাইন ভর্তি আবেদন', 'Online admission applications'), M.table([{ h: T('আবেদনকারী', 'Applicant') }, { h: T('বিভাগ', 'Department') }, { h: T('মোবাইল', 'Mobile') }, { h: T('তারিখ', 'Date') }, { h: T('উৎস', 'Source') }, { h: '', a: 'r' }], M.db.apps.map((a) => `<tr><td><div class="who">${avatar(a)}<div><b>${esc(nm(a))}</b><small>${T('পিতা', 'Father')}: ${esc(M.lang === 'bn' ? a.father : a.fatherEn)}</small></div></div></td><td>${deptBadge(a.dept)}</td><td class="num">${N(a.phone)}</td><td class="nowrap">${fmtDate(a.date)}</td><td><span class="badge b-blue">${ic('globe')} ${T('ওয়েবসাইট', 'Website')}</span></td><td class="r nowrap">${a.status === 'pending' ? `<button class="btn sm" data-approve="${a.id}">${ic('check')} ${T('ভর্তি করুন', 'Admit')}</button> <button class="btn danger sm" data-reject="${a.id}">${ic('x')}</button>` : `<span class="badge ${a.status === 'admitted' ? 'b-green' : 'b-gray'}">${a.status === 'admitted' ? T('ভর্তি হয়েছে', 'Admitted') : T('বাতিল', 'Rejected')}</span>`}</td></tr>`)), { icon: 'globe', flush: true });
+      if (tab === 'apps') body = M.card(T('অনলাইন ভর্তি আবেদন', 'Online admission applications'), M.table([{ h: T('আবেদনকারী', 'Applicant') }, { h: T('বিভাগ', 'Department') }, { h: T('মোবাইল', 'Mobile') }, { h: T('তারিখ', 'Date') }, { h: T('ভর্তি ফি', 'Admission fee') }, { h: '', a: 'r' }], M.db.apps.map((a) => `<tr><td><div class="who">${avatar(a)}<div><b>${esc(nm(a))}</b><small>${T('পিতা', 'Father')}: ${esc(M.lang === 'bn' ? a.father : a.fatherEn)}</small></div></div></td><td>${deptBadge(a.dept)}</td><td class="num">${N(a.phone)}</td><td class="nowrap">${fmtDate(a.date)}</td><td>${a.paid ? `<span class="badge b-green">${ic('check')} ${tk(a.paid.amount)} · ${esc(a.paid.method)}</span><div class="small muted">TrxID: ${esc(a.paid.trx)}</div>` : `<span class="badge b-gray">${T('পরিশোধ হয়নি', 'Not paid')}</span>`}</td><td class="r nowrap">${a.status === 'pending' ? `<button class="btn sm" data-approve="${a.id}">${ic('check')} ${T('ভর্তি করুন', 'Admit')}</button> <button class="btn danger sm" data-reject="${a.id}">${ic('x')}</button>` : `<span class="badge ${a.status === 'admitted' ? 'b-green' : 'b-gray'}">${a.status === 'admitted' ? T('ভর্তি হয়েছে', 'Admitted') : T('বাতিল', 'Rejected')}</span>`}</td></tr>`)), { icon: 'globe', flush: true });
       if (tab === 'new') body = admissionForm(st.prefill);
       if (tab === 'tc') body = tcView(args[1]);
-      return `<div class="page-head"><div><h2>${T('ভর্তি থেকে টিসি', 'Admission to TC')}</h2><p>${T('একজন ছাত্রের পুরো যাত্রা এক জায়গায়', "A student's whole journey in one place")}</p></div></div>
-        <div class="card mb"><div class="card-b"><div style="display:flex;justify-content:space-between;gap:6px;overflow-x:auto">${flow.map(([i, bn, en], k) => `<div style="flex:1;min-width:110px;text-align:center;position:relative"><div style="width:46px;height:46px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;background:${k === 0 || k === 4 ? 'var(--green)' : 'var(--green-3)'};color:${k === 0 || k === 4 ? '#fff' : 'var(--green)'}">${ic(i)}</div><b class="small">${T(bn, en)}</b>${k < 4 ? '<div style="position:absolute;top:22px;left:calc(50% + 30px);right:calc(-50% + 30px);height:2px;background:repeating-linear-gradient(90deg,var(--gold) 0 6px,transparent 6px 10px)"></div>' : ''}</div>`).join('')}</div></div></div>
-        ${M.tabs([['apps', T('অনলাইন আবেদন', 'Online applications') + (pend.length ? ` (${N(pend.length)})` : ''), 'globe'], ['new', T('নতুন ভর্তি', 'New admission'), 'userPlus'], ['tc', T('টিসি (ছাড়পত্র)', 'Transfer certificate'), 'userX']], tab, 'data-atab')}${body}`;
+      void flow; void pend;
+      return body;
     },
     bind(args) {
       $$('[data-atab]').forEach((b) => (b.onclick = () => { st.admTab = b.dataset.atab; st.prefill = null; M.go('admission' + (b.dataset.atab === 'apps' ? '' : '/' + b.dataset.atab)); if (b.dataset.atab === 'apps') M.refresh(); }));
@@ -98,7 +97,7 @@
       const f = $('#admForm');
       if (f) {
         const upd = () => { const d = f.dept.value; $('#clsWrap').classList.toggle('hide', d !== 'general'); $('#halWrap').classList.toggle('hide', d !== 'hifz'); const base = { hifz: 2200, nazera: 1500, prehifz: 1200 }[d] || (['nursery', 'kg', '1', '2'].includes(f.cls.value) ? 800 : ['3', '4', '5'].includes(f.cls.value) ? 1000 : 1200); f.fee.value = base + (f.res.value === 'res' ? 1800 : f.res.value === 'day' ? 500 : 0); f.afee.value = d === 'hifz' ? 5000 : d === 'general' ? 3000 : 2500; };
-        ['dept', 'cls', 'res'].forEach((n) => (f[n].onchange = upd)); upd();
+        ['dept', 'cls', 'res'].forEach((n) => (f[n].onchange = upd)); upd(); if (st.prefill && st.prefill.paid) { f.afee.value = st.prefill.paid.amount; f.afee.readOnly = true; }
         f.onsubmit = (e) => {
           e.preventDefault(); const v = Object.fromEntries(new FormData(f));
           const n = M.db.students.length + 1; const Y = M.today().slice(2, 4);
@@ -107,7 +106,7 @@
           s.roll = M.db.students.filter((x) => x.dept === s.dept && x.cls === s.cls && x.halaqa === s.halaqa).length + 1;
           M.db.students.push(s);
           const rc = M.nextNo('MR');
-          M.db.income.push({ id: M.uid('I'), date: M.today(), src: 'admission', amount: +v.afee, sid: s.id, from: s.name, fromEn: s.nameEn, rcpt: rc, by: M.user.u, note: 'ভর্তি ফি', noteEn: 'Admission fee' });
+          M.db.income.push({ id: M.uid('I'), date: M.today(), src: 'admission', amount: +v.afee, sid: s.id, from: s.name, fromEn: s.nameEn, rcpt: rc, by: M.user.u, method: st.prefill && st.prefill.paid ? st.prefill.paid.method : undefined, trx: st.prefill && st.prefill.paid ? st.prefill.paid.trx : undefined, note: 'ভর্তি ফি', noteEn: 'Admission fee' });
           if (st.prefill) { const a = M.db.apps.find((x) => x.id === st.prefill.id); if (a) a.status = 'admitted'; st.prefill = null; }
           M.log(`নতুন ভর্তি: ${s.name} (${s.id})`, `New admission: ${s.nameEn} (${s.id})`, 'userPlus');
           M.db.sms.unshift({ id: M.uid('S'), ts: Date.now(), type: 'notice', to: s.father, toEn: s.fatherEn, phone: s.phone, text: `আলহামদুলিল্লাহ, ${s.name} এর ভর্তি সম্পন্ন হয়েছে। আইডি: ${s.id}। -ফাইযুল কুরআন মাদরাসা`, status: 'delivered' }); M.db.smsBalance--;
@@ -179,7 +178,8 @@
 
   /* ================= ATTENDANCE ================= */
   M.views.attendance = {
-    render() {
+    render(args) {
+      if (args[0] === 'report') return M.attReport();
       const a = st.att || (st.att = { date: M.today(), g: M.groups()[0].k });
       const g = M.groups().find((x) => x.k === a.g) || M.groups()[0]; a.g = g.k;
       const list = M.students().filter(g.f); const rec = M.db.attendance[a.date] || {};
@@ -190,17 +190,14 @@
       const trend = M.chart.line({ labels: days.map((d) => N(+d.slice(8)) + ' ' + monName(+d.slice(5, 7) - 1, true).slice(0, M.lang === 'bn' ? 4 : 3)), series: [{ name: T('উপস্থিতির হার', 'Attendance rate'), color: 'var(--s1)', values: days.map((d) => M.attStats(d, all).rate) }], h: 180, max: 100, min: 60, fmt: (v) => N(Math.round(v)) + '%' });
       return `<div class="page-head"><div><h2>${T('দৈনিক হাজিরা', 'Daily attendance')}</h2><p>${fmtDate(a.date, true)}</p></div><div class="gap"><input type="date" class="inp sm" id="attDate" value="${a.date}" max="${M.today()}" style="width:auto"></div></div>
         ${chipsGroups(g.k)}
-        <div class="grid g-2-1">
+        <div>
           <div class="card"><div class="card-h"><h3>${ic('clipboard')} ${g.l} <span class="sub">${N(list.length)} ${T('জন', 'students')}</span></h3><div class="gap">${taken ? `<span class="badge b-green">${ic('check')} ${T('সংরক্ষিত', 'Saved')}</span>` : `<span class="badge b-amber">${T('এখনো নেওয়া হয়নি', 'Not taken yet')}</span>`}<button class="btn soft sm" id="allP">${T('সবাই উপস্থিত', 'All present')}</button></div></div>
             <div class="card-b"><div class="att-grid">${list.map((s) => `<div class="att ${draft[s.id]}">${avatar(s)}<div class="grow"><b>${esc(nm(s))}</b><small>${T('রোল', 'Roll')} ${N(s.roll)}</small></div><div class="pal">${['P', 'L', 'A'].map((k) => `<button data-att="${s.id}" data-v="${k}" class="${k} ${draft[s.id] === k ? 'on' : ''}" title="${k === 'P' ? T('উপস্থিত', 'Present') : k === 'A' ? T('অনুপস্থিত', 'Absent') : T('দেরি', 'Late')}">${k === 'P' ? T('উ', 'P') : k === 'A' ? T('অ', 'A') : T('দে', 'L')}</button>`).join('')}</div></div>`).join('')}</div>
             <div class="gap mt" style="justify-content:space-between"><div class="gap small"><span class="badge b-green">${T('উপস্থিত', 'Present')} ${N(c.P)}</span><span class="badge b-gold">${T('দেরি', 'Late')} ${N(c.L)}</span><span class="badge b-red">${T('অনুপস্থিত', 'Absent')} ${N(c.A)}</span></div><button class="btn" id="attSave">${ic('check')} ${T('হাজিরা সংরক্ষণ', 'Save attendance')}</button></div></div></div>
-          <div class="grid" style="align-content:start">
-            ${M.card(T('উপস্থিতির প্রবণতা', 'Attendance trend'), trend, { icon: 'chart', sub: T('গত ২০ কর্মদিবস', 'last 20 school days') })}
-            ${M.card(T('কম উপস্থিতি (৩০ দিন)', 'Low attendance (30 days)'), `<div class="list">${M.students().map((s) => ({ s, r: M.attRate(s.id) })).sort((x, y) => x.r - y.r).slice(0, 5).map(({ s, r }) => `<a class="li" style="padding:8px 0" href="#/students/${s.id}">${avatar(s)}<div class="grow"><b>${esc(nm(s))}</b><small>${groupName(s)}</small></div><span class="badge ${r < 85 ? 'b-red' : 'b-amber'}">${pct(r)}</span></a>`).join('')}</div>`, { icon: 'alert' })}
-          </div>
         </div>`;
     },
-    bind() {
+    bind(args) {
+      if (args[0] === 'report') return M.attReportBind();
       const a = st.att;
       $('#attDate').onchange = (e) => { a.date = e.target.value; st.attDraft = null; M.refresh(); };
       $$('[data-grp]').forEach((b) => (b.onclick = () => { a.g = b.dataset.grp; st.attDraft = null; M.refresh(); }));
@@ -213,7 +210,7 @@
         M.log(`হাজিরা সংরক্ষণ: ${g.l} (${fmtDate(a.date)})`, `Attendance saved: ${g.l}`, 'clipboard');
         const ab = Object.keys(v).filter((k) => v[k] === 'A').map(M.stuById);
         M.refresh(); M.toast(T('হাজিরা সংরক্ষিত হয়েছে', 'Attendance saved'));
-        if (ab.length && a.date === M.today()) {
+        if (false && ab.length) { /* guardian SMS comes later, once an SMS gateway is connected */
           M.modal(T('অনুপস্থিতদের অভিভাবককে জানাবেন?', 'Notify guardians of absentees?'), `<p class="muted mb">${T('নিচের ছাত্রদের অভিভাবকের মোবাইলে SMS যাবে:', 'An SMS will go to these guardians:')}</p><div class="list">${ab.map((s) => `<div class="li" style="padding:8px 0">${avatar(s)}<div class="grow"><b>${esc(nm(s))}</b><small>${esc(M.lang === 'bn' ? s.father : s.fatherEn)} · ${N(s.phone)}</small></div></div>`).join('')}</div><div class="alert a-blue mt">${ic('msg')}<div><small>"আসসালামু আলাইকুম। আজ আপনার সন্তান [নাম] মাদরাসায় অনুপস্থিত। -ফাইযুল কুরআন মাদরাসা"</small></div></div>`, `<button class="btn ghost" data-close>${T('পরে', 'Later')}</button><button class="btn" id="sendAb">${ic('send')} ${T('SMS পাঠান', 'Send SMS')} (${N(ab.length)})</button>`);
           $('#sendAb').onclick = () => { ab.forEach((s) => M.db.sms.unshift({ id: M.uid('S'), ts: Date.now(), type: 'absent', to: s.father, toEn: s.fatherEn, phone: s.phone, text: `আসসালামু আলাইকুম। আজ আপনার সন্তান ${s.name} মাদরাসায় অনুপস্থিত। -ফাইযুল কুরআন মাদরাসা`, status: 'delivered' })); M.db.smsBalance -= ab.length; M.log(`অনুপস্থিতির SMS পাঠানো: ${ab.length}টি`, `Absence SMS sent: ${ab.length}`, 'msg'); M.close(); M.toast(T('SMS পাঠানো হয়েছে', 'SMS sent')); };
         }
@@ -224,11 +221,13 @@
   /* ================= HIFZ ================= */
   M.views.hifz = {
     render(args) {
+      const prog = args[0] === 'progress'; if (prog) args = [];
       if (args[0]) return hifzDetail(args[0]);
       const h = st.hifz || (st.hifz = { tab: 'today', hal: M.user.staff === 'T-02' ? 2 : 1, date: M.today() });
+      h.tab = prog ? 'progress' : 'today';
       const list = M.students().filter((s) => s.dept === 'hifz' && s.halaqa === h.hal);
       const halTabs = `<div class="chips mb">${[1, 2].map((n) => `<button class="chip ${h.hal === n ? 'on' : ''}" data-hal="${n}">${T('হালাকা-' + N(n), 'Halaqa ' + n)} · ${esc(nm(M.staffById(n === 1 ? 'T-01' : 'T-02')))}</button>`).join('')}</div>`;
-      const head = `<div class="page-head"><div><h2>${T('হিফয বিভাগ: দৈনিক সবক রেকর্ড', 'Hifz: daily lesson record')}</h2><p>${T('সবক (নতুন পাঠ) · সাবকি (সাম্প্রতিক পুনরাবৃত্তি) · আমুখতা (পুরাতন পারা দোহরানো)', 'Sabak (new) · Sabqi (recent revision) · Amukhta (old paras revision)')}</p></div></div>${M.tabs([['today', T('দৈনিক রেকর্ড', 'Daily record'), 'edit'], ['progress', T('অগ্রগতি', 'Progress'), 'chart']], h.tab, 'data-htab')}${halTabs}`;
+      const head = `<div class="page-head"><div><h2>${T('হিফয বিভাগ: দৈনিক সবক রেকর্ড', 'Hifz: daily lesson record')}</h2><p>${T('সবক (নতুন পাঠ) · সাবকি (সাম্প্রতিক পুনরাবৃত্তি) · আমুখতা (পুরাতন পারা দোহরানো)', 'Sabak (new) · Sabqi (recent revision) · Amukhta (old paras revision)')}</p></div></div>${halTabs}`;
       if (h.tab === 'progress') {
         return head + `<div class="grid g3">${list.map((s) => { const logs = M.db.hifzLog.filter((x) => x.sid === s.id).slice(-10); const avgM = logs.length ? logs.reduce((a, x) => a + x.mistakes, 0) / logs.length : 0; return `<a class="card card-b" href="#/hifz/${s.id}" style="display:block"><div class="who mb">${avatar(s)}<div class="grow"><b>${esc(nm(s))}</b><small>${N(s.para)} ${T('পারা সম্পন্ন', 'paras done')} · ${T('চলছে', 'now')}: ${N(s.para + 1)}</small></div><span class="badge ${avgM <= 2 ? 'b-green' : avgM <= 4 ? 'b-gold' : 'b-red'}">${T('ভুল', 'err')} ${N(avgM.toFixed(1))}</span></div><div class="paras" style="gap:3px">${Array.from({ length: 30 }, (_, i) => `<span style="font-size:.6rem;border-radius:5px" class="${i < s.para ? 'done' : i === s.para ? 'cur' : ''}">${N(i + 1)}</span>`).join('')}</div></a>`; }).join('')}</div>`;
       }
@@ -249,6 +248,7 @@
         <div class="pager"><span>${T('মান: মুমতায (০-১ ভুল) · জায়্যিদ জিদ্দান (২-৩) · জায়্যিদ (৪-৫) · মাকবুল (৬+)', 'Grade: Mumtaz (0-1 err) · Jayyid Jiddan (2-3) · Jayyid (4-5) · Maqbul (6+)')}</span><button class="btn" id="hSave">${ic('check')} ${T('সবক রেকর্ড সংরক্ষণ', 'Save record')}</button></div></div>`;
     },
     bind(args) {
+      if (args[0] === 'progress') args = [];
       if (args[0]) return;
       const h = st.hifz;
       $$('[data-htab]').forEach((b) => (b.onclick = () => { h.tab = b.dataset.htab; M.refresh(); }));
@@ -282,7 +282,7 @@
   M.views.academic = {
     render() {
       const isDir = M.user.role === 'director';
-      const a = st.acad || (st.acad = { tab: isDir ? 'teachers' : 'syllabus', g: M.groups()[0].k, ex: 'EX2' });
+      const a = st.acad || (st.acad = { tab: 'syllabus', g: M.groups()[0].k, ex: 'EX2' }); if (a.tab !== 'marks') a.tab = 'syllabus';
       const tabs = [...(isDir ? [['teachers', T('শিক্ষক সারাংশ', 'Teacher summary'), 'users']] : []), ['syllabus', T('সিলেবাস অগ্রগতি', 'Syllabus progress'), 'book'], ['marks', T('নম্বর প্রদান', 'Marks entry'), 'edit'], ['sw', T('শক্তি ও দুর্বলতা', 'Strengths & weaknesses'), 'star']];
       let body = '';
       if (a.tab === 'teachers') {
@@ -310,7 +310,8 @@
         const list = M.students().map((s) => ({ s, r: M.result('EX2', s.id) })).filter((x) => x.r);
         body = M.card(T('বিষয়ভিত্তিক শক্তি ও দুর্বলতা', 'Subject strengths & weaknesses'), M.table([{ h: T('ছাত্র', 'Student') }, { h: T('শক্তিশালী', 'Strong in') }, { h: T('দুর্বল', 'Weak in') }, { h: T('শিক্ষকের মন্তব্য', "Teacher's note") }, { h: '' }], list.map(({ s, r }) => { const so = [...r.subs].sort((x, y) => r.mk[y] - r.mk[x]); const rm = M.db.remarks[s.id]; return `<tr><td><a class="who" href="#/students/${s.id}">${avatar(s)}<div><b>${esc(nm(s))}</b><small>${groupName(s)}</small></div></a></td><td><div class="chips">${so.slice(0, 2).map((k) => `<span class="badge b-green">${subName(k)} ${N(r.mk[k])}</span>`).join('')}</div></td><td><div class="chips">${so.slice(-2).reverse().map((k) => `<span class="badge ${r.mk[k] < 50 ? 'b-red' : 'b-amber'}">${subName(k)} ${N(r.mk[k])}</span>`).join('')}</div></td><td class="small" style="max-width:240px">${rm ? esc(T(rm.weak, rm.weakEn)) : '<span class="muted">—</span>'}</td><td><button class="btn ghost xs" data-rm="${s.id}">${ic('edit')}</button></td></tr>`; })), { icon: 'star', flush: true, sub: T('অর্ধবার্ষিক পরীক্ষার ভিত্তিতে', 'from half-yearly exam') });
       }
-      return `<div class="page-head"><div><h2>${isDir ? T('শিক্ষক প্যানেল (সব বিভাগ)', 'Teacher panel (all departments)') : T('শিক্ষক প্যানেল', 'Teacher panel') + ' · ' + (M.user.role === 'hifz' ? T('হিফয বিভাগ', 'Hifz department') : T('জেনারেল বিভাগ', 'General department'))}</h2><p>${T('সিলেবাস, নম্বর ও ছাত্রদের মূল্যায়ন', 'Syllabus, marks and student assessment')}</p></div></div>${M.tabs(tabs, a.tab, 'data-ctab')}${body}`;
+      void tabs;
+      return body;
     },
     bind() {
       const a = st.acad;
@@ -329,8 +330,10 @@
 
   /* ================= EXAMS ================= */
   M.views.exams = {
-    render() {
+    render(args) {
+      if (args[0] === 'marks') { st.acad = st.acad || { g: M.groups()[0].k, ex: 'EX2' }; st.acad.tab = 'marks'; return M.views.academic.render(); }
       const e = st.ex || (st.ex = { tab: 'routine', g: 'all', ex: 'EX2' });
+      e.tab = ['routine', 'admit', 'results'].includes(M.parse().args[0]) ? M.parse().args[0] : 'routine';
       const up = M.db.exams.find((x) => x.status === 'upcoming');
       const tabs = [['routine', T('পরীক্ষার রুটিন', 'Exam routine'), 'calendar'], ['admit', T('প্রবেশপত্র', 'Admit cards'), 'idcard'], ['results', T('ফলাফল', 'Results'), 'trophy']];
       let body = '';
@@ -353,13 +356,14 @@
         const dist = ['A+', 'A', 'A-', 'B', 'C', 'D', 'F'].map((g) => list.filter((x) => x.r.letter === g).length);
         const pass = list.filter((x) => !x.r.fail).length;
         body = `<div class="toolbar"><select class="inp sm" id="exSel2">${done.map((x) => `<option value="${x.id}" ${x.id === e.ex ? 'selected' : ''}>${T(x.name, x.nameEn)}</option>`).join('')}</select></div>${chipsGroups(e.g, 'data-grp', true)}
-          <div class="grid g4 mb">${M.kpi('users', T('পরীক্ষার্থী', 'Examinees'), num(list.length), '', 'blue')}${M.kpi('check', T('পাসের হার', 'Pass rate'), pct(list.length ? (pass / list.length) * 100 : 0), `${N(pass)} ${T('জন পাস', 'passed')}`, 'green')}${M.kpi('star', 'A+', num(dist[0]), T('জন', 'students'), 'gold')}${M.kpi('alert', T('অকৃতকার্য', 'Failed'), num(dist[6]), T('বিশেষ যত্ন দরকার', 'need support'), 'red')}</div>
-          <div class="grid g-2-1"><div class="card" id="resTbl" data-name="results" data-title="${T('ফলাফল', 'Results')}"><div class="card-h"><h3>${ic('trophy')} ${T('মেধাতালিকা', 'Merit list')}</h3><div class="gap">${M.exportBtns('resTbl')}</div></div><div class="card-b flush">${M.table([{ h: T('মেধা', 'Pos.'), a: 'c' }, { h: T('ছাত্র', 'Student') }, { h: T('শ্রেণি', 'Class') }, { h: T('মোট', 'Total'), a: 'c' }, { h: 'GPA', a: 'c' }, { h: T('গ্রেড', 'Grade'), a: 'c' }], list.map(({ s, r }, i) => `<tr><td class="c"><b>${N(i + 1)}</b></td><td><a class="who" href="#/students/${s.id}">${avatar(s)}<div><b>${esc(nm(s))}</b><small>${s.id}</small></div></a></td><td class="small">${groupName(s)}</td><td class="c num">${N(r.total)}</td><td class="c num"><b>${N(r.gpa.toFixed(2))}</b></td><td class="c"><span class="grade ${r.fail ? 'g-f' : M.grade(r.avg)[2]}">${r.letter}</span></td></tr>`))}</div></div>
-          ${M.card(T('গ্রেড বিন্যাস', 'Grade distribution'), M.chart.bars({ labels: ['A+', 'A', 'A-', 'B', 'C', 'D', 'F'], series: [{ name: T('ছাত্র', 'Students'), color: 'var(--s1)', values: dist }], h: 220, fmt: (v) => N(Math.round(v)), tipFmt: (v) => N(v) + T(' জন', '') }), { icon: 'chart' })}</div>`;
+
+          <div><div class="card" id="resTbl" data-name="results" data-title="${T('ফলাফল', 'Results')}"><div class="card-h"><h3>${ic('trophy')} ${T('মেধাতালিকা', 'Merit list')}</h3><div class="gap">${M.exportBtns('resTbl')}</div></div><div class="card-b flush">${M.table([{ h: T('মেধা', 'Pos.'), a: 'c' }, { h: T('ছাত্র', 'Student') }, { h: T('শ্রেণি', 'Class') }, { h: T('মোট', 'Total'), a: 'c' }, { h: 'GPA', a: 'c' }, { h: T('গ্রেড', 'Grade'), a: 'c' }], list.map(({ s, r }, i) => `<tr><td class="c"><b>${N(i + 1)}</b></td><td><a class="who" href="#/students/${s.id}">${avatar(s)}<div><b>${esc(nm(s))}</b><small>${s.id}</small></div></a></td><td class="small">${groupName(s)}</td><td class="c num">${N(r.total)}</td><td class="c num"><b>${N(r.gpa.toFixed(2))}</b></td><td class="c"><span class="grade ${r.fail ? 'g-f' : M.grade(r.avg)[2]}">${r.letter}</span></td></tr>`))}</div></div>
+          </div>`;
       }
-      return `<div class="page-head"><div><h2>${T('পরীক্ষা ও ফলাফল', 'Exams & results')}</h2><p>${T('রুটিন, প্রবেশপত্র কে নিয়েছে, এবং ফলাফল', 'Routine, who has collected admit cards, and results')}</p></div></div>${M.tabs(tabs, e.tab, 'data-etab')}${body}`;
+      return `<div class="page-head"><div><h2>${T('পরীক্ষা ও ফলাফল', 'Exams & results')}</h2><p>${T('রুটিন, প্রবেশপত্র কে নিয়েছে, এবং ফলাফল', 'Routine, who has collected admit cards, and results')}</p></div></div>${body}`;
     },
-    bind() {
+    bind(args) {
+      if (args[0] === 'marks') return M.views.academic.bind();
       const e = st.ex; const up = M.db.exams.find((x) => x.status === 'upcoming');
       $$('[data-etab]').forEach((b) => (b.onclick = () => { e.tab = b.dataset.etab; M.refresh(); }));
       $$('[data-grp]').forEach((b) => (b.onclick = () => { e.g = b.dataset.grp; M.refresh(); }));

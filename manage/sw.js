@@ -1,6 +1,6 @@
 /* Service worker: offline app shell (cache-first for local files, network-first for HTML). */
-const CACHE = 'fqm-v1';
-const SHELL = ['./', './index.html', './css/app.css?v=1', './js/icons.js?v=1', './js/core.js?v=1', './js/seed.js?v=1', './js/v-dash.js?v=1', './js/v-edu.js?v=1', './js/v-acc.js?v=1', './js/v-ops.js?v=1', './manifest.webmanifest', './icons/icon-192.png', '../assets/img/logo.svg'];
+const CACHE = 'fqm-v2';
+const SHELL = ['./', './index.html', './css/app.css?v=2', './js/icons.js?v=2', './js/core.js?v=2', './js/seed.js?v=2', './js/v-dash.js?v=2', './js/v-edu.js?v=2', './js/v-acc.js?v=2', './js/v-main.js?v=2', './manifest.webmanifest', './icons/icon-192.png', '../assets/img/logo.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
