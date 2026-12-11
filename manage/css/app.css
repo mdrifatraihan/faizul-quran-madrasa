@@ -391,3 +391,37 @@ button.chip.on{background:var(--green);border-color:var(--green);color:#fff}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 .page-head>div>h2,.page-head>div>p{display:none}.page-head{margin-bottom:14px;align-items:center}
 .sumline{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px;font-size:.95rem;color:var(--ink-2)}.sumline b{color:var(--ink)}.sumline .neg{color:var(--red)}
+/* animated menu (hamburger) button */
+.burger{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:5px;padding:0 11px}
+.burger i{display:block;height:2.5px;border-radius:3px;background:#fff;transition:transform .28s cubic-bezier(.4,1.4,.6,1),width .25s,opacity .2s,background .2s}
+.burger i:nth-child(1){width:20px}.burger i:nth-child(2){width:13px;background:var(--gold-2)}.burger i:nth-child(3){width:17px}
+.burger:hover i{width:20px}
+.app.mini .burger i:nth-child(2){width:20px}.app.mini .burger i:nth-child(1),.app.mini .burger i:nth-child(3){width:11px}
+.app.open .burger i:nth-child(1){width:20px;transform:translateY(7.5px) rotate(45deg)}
+.app.open .burger i:nth-child(2){opacity:0;transform:translateX(-8px)}
+.app.open .burger i:nth-child(3){width:20px;transform:translateY(-7.5px) rotate(-45deg)}
+/* three-dot menu on notices */
+.notice{position:relative;padding-right:36px}
+.kebab{position:absolute;top:10px;right:0}
+.kb-btn{width:32px;height:32px;border-radius:8px;border:0;background:none;color:var(--muted);display:grid;place-items:center}
+.kb-btn:hover,.kebab.open .kb-btn{background:var(--green-4);color:var(--green-dark)}
+.kb-menu{display:none;position:absolute;right:0;top:36px;min-width:150px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--sh-lg);padding:5px;z-index:20}
+.kebab.open .kb-menu{display:block}
+.kb-menu button{display:flex;align-items:center;gap:8px;width:100%;padding:9px 10px;border:0;background:none;border-radius:7px;font-size:.92rem;color:var(--ink-2);text-align:left}
+.kb-menu button:hover{background:var(--green-4)}.kb-menu button.del{color:var(--red)}.kb-menu button.del:hover{background:var(--red-soft)}
+.notice-scroll{max-height:340px;overflow-y:auto;margin-right:-8px;padding-right:8px;scrollbar-width:thin}
+/* search bar on list pages */
+.sbar{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:4px 14px;margin-bottom:14px;transition:.15s}
+.sbar:focus-within{border-color:var(--green);box-shadow:0 0 0 3px rgba(0,142,72,.12)}
+.sbar>.ic{color:var(--green);flex:none}
+.sbar input{flex:1;border:0;outline:0;padding:9px 0;font-size:.98rem;background:none;min-width:0}
+.sbar-n{font-size:.82rem;color:var(--muted);white-space:nowrap}
+/* access settings */
+.switch{position:relative;display:inline-block;width:40px;height:22px}.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#cfd8d3;border-radius:999px;transition:.2s;cursor:pointer}
+.switch span::before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:var(--green)}.switch input:checked+span::before{transform:translateX(18px)}
+.acc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.acc-g{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.acc-g b{display:flex;align-items:center;gap:6px;margin-bottom:6px;color:var(--green-dark)}
+.acc-g label{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:.93rem}

@@ -154,9 +154,9 @@
     if (!M.user) return false;
     if (ALIAS[k]) return ALIAS[k].some(M.can);
     if (M.user.role === 'director') return M.LEAVES.some((l) => l.id === k);
-    if (k === 'notice-new') return (M.db.noticeRoles || []).includes(M.user.role);
-    return (M.ACCESS[M.user.role] || []).includes(k);
+    return M.accessOf(M.user.role).includes(k);
   };
+  M.accessOf = (role) => (M.db && M.db.access && M.db.access[role]) || M.ACCESS[role] || [];
   M.canConfirm = () => M.user && ['director', 'office'].includes(M.user.role);
   M.leafFor = (r) => { const h = [r.name, ...r.args].join('/'); let best = null; for (const l of M.LEAVES) if ((h === l.href || h.startsWith(l.href + '/')) && (!best || l.href.length > best.href.length)) best = l; if (!best) best = M.LEAVES.find((l) => l.href.startsWith(r.name + '/') && M.can(l.id)) || M.LEAVES.find((l) => l.href.startsWith(r.name + '/')) || null; return best; };
   M.modName = (k) => { const l = M.LEAVES.find((x) => x.id === k); return l ? T(l.bn, l.en) : k; };
@@ -345,7 +345,7 @@
       <header class="topbar">
         <a class="tb-brand" href="#/dashboard"><img src="../assets/img/logo.svg" alt=""><span><b>${T('ফাইযুল কুরআন হিফয মাদরাসা', 'Faizul Quran Hifz Madrasa')}</b><small>${T('ম্যানেজমেন্ট সফটওয়্যার', 'Management software')}</small></span></a>
         <a class="tb-btn tb-home" href="#/dashboard" title="${T('ড্যাশবোর্ড', 'Dashboard')}">${ic('home')}</a>
-        <button class="tb-btn" id="menuBtn" aria-label="menu">${ic('menu')}</button>
+        <button class="tb-btn burger" id="menuBtn" aria-label="menu"><i></i><i></i><i></i></button>
         <div class="tb-right">
           <div class="lang"><button data-lang="bn" class="${M.lang === 'bn' ? 'on' : ''}">বাং</button><button data-lang="en" class="${M.lang === 'en' ? 'on' : ''}">EN</button></div>
           <div style="position:relative"><button class="tb-btn" id="bellBtn" aria-label="alerts">${ic('bell')}${alerts.length ? `<span class="dot">${N(alerts.length)}</span>` : ''}</button>
@@ -380,17 +380,18 @@
     $('#root').innerHTML = M.shell();
     const title = T(leaf.bn, leaf.en);
     $('#pageTitle').textContent = title; document.title = title + ' · ' + T('ফাইযুল কুরআন ম্যানেজমেন্ট', 'Faizul Quran Management');
-    try { $('#view').innerHTML = v.render(r.args); v.bind && v.bind(r.args); } catch (e) { console.error(e); $('#view').innerHTML = `<div class="card card-b">${T('ত্রুটি', 'Error')}: ${esc(e.message)}</div>`; }
+    try { $('#view').innerHTML = v.render(r.args); v.bind && v.bind(r.args); M.addSearch && M.addSearch(); } catch (e) { console.error(e); $('#view').innerHTML = `<div class="card card-b">${T('ত্রুটি', 'Error')}: ${esc(e.message)}</div>`; }
     window.scrollTo(0, 0);
   };
   /* re-render only the current view (keep scroll) */
-  M.refresh = () => { const r = M.parse(); const v = M.views[r.name] || M.views.dashboard; const y = window.scrollY; $('#view').innerHTML = v.render(r.args); v.bind && v.bind(r.args); window.scrollTo(0, y); };
+  M.refresh = () => { const r = M.parse(); const v = M.views[r.name] || M.views.dashboard; const y = window.scrollY; $('#view').innerHTML = v.render(r.args); v.bind && v.bind(r.args); M.addSearch && M.addSearch(); window.scrollTo(0, y); };
 
   document.addEventListener('click', (e) => {
     const t = e.target;
     if (t.closest('[data-close]') || t.id === 'modal') return M.close();
     const l = t.closest('[data-lang]'); if (l) return M.setLang(l.dataset.lang);
     if (t.closest('#logoutBtn')) return M.logout();
+    const kb = t.closest('[data-kb]'); $$('.kebab.open').forEach((x) => { if (!kb || x !== kb.parentElement) x.classList.remove('open'); }); if (kb) { e.preventDefault(); return kb.parentElement.classList.toggle('open'); }
     if (t.closest('#menuBtn')) { e.preventDefault(); return $('#app').classList.toggle(window.innerWidth > 980 ? 'mini' : 'open'); }
     const gt = t.closest('[data-grp-toggle]'); if (gt) { const g = gt.parentElement; const was = g.classList.contains('open'); $$('.sm-grp.open').forEach((x) => x.classList.remove('open')); if (!was) g.classList.add('open'); return; }
     if (t.closest('#scrim') || t.closest('.sm-kids a') || t.closest('a.sm-item')) $('#app') && $('#app').classList.remove('open');
