@@ -13,7 +13,10 @@
         { id: 'NT3', date: M.addDays(t, -6), pinned: false, title: '২০২৭ শিক্ষাবর্ষে ভর্তি চলছে', titleEn: 'Admission open for 2027', body: 'ওয়েবসাইট থেকে অনলাইনে আবেদন ও ভর্তি ফি পরিশোধ করা যাবে।', bodyEn: 'Apply and pay the admission fee online from the website.', by: 'director', web: true },
       ];
     }
-    if (!d.noticeRoles) d.noticeRoles = ['office'];
+    if (!d.access) {
+      d.access = JSON.parse(JSON.stringify(M.ACCESS));
+      for (const r of Object.keys(d.access)) { const want = (d.noticeRoles || ['office']).includes(r); const has = d.access[r].includes('notice-new'); if (want && !has) d.access[r].push('notice-new'); if (!want && has) d.access[r].splice(d.access[r].indexOf('notice-new'), 1); }
+    }
     if (!d.info) d.info = { name: 'ফাইযুল কুরআন হিফয মাদরাসা', address: '১৩৪/৩ মোল্লাপাড়া (পুরাতন বোর্ড ঘর), কাশিয়াডাঙ্গা, রাজশাহী', phone: '01713796353, 01714187070', email: 'faizulquran2020@gmail.com', bkash: '01714187070', session: '2026' };
     if (!d.online) {
       d.online = [];
@@ -48,7 +51,7 @@
 
   /* ================= DASHBOARD ================= */
   const stat = (icon, label, value, href, tone = 'green') => `<a class="card kpi t-${tone}" href="#/${href}"><div class="k-ic">${ic(icon)}</div><div style="min-width:0"><div class="k-l">${label}</div><div class="k-v num">${value}</div></div></a>`;
-  const noticeHtml = (n, ctl) => `<div class="notice"><h4>${n.pinned ? `<span class="badge b-red">${T('জরুরি', 'Important')}</span>` : ''}${esc(T(n.title, n.titleEn || n.title))}</h4><p>${esc(T(n.body, n.bodyEn || n.body))}</p><small>${fmtDate(n.date, true)} · ${roleName(n.by)}${n.web ? ' · ' + T('ওয়েবসাইটেও প্রকাশিত', 'also on website') : ''}</small>${ctl ? `<div class="gap mt"><button class="btn ghost xs" data-nedit="${n.id}">${ic('edit')} ${T('এডিট', 'Edit')}</button><button class="btn danger xs" data-ndel="${n.id}">${ic('trash')} ${T('মুছুন', 'Delete')}</button></div>` : ''}</div>`;
+  const noticeHtml = (n) => `<div class="notice">${M.can('notice-new') ? `<div class="kebab"><button class="kb-btn" data-kb aria-label="${T('অপশন', 'Options')}">${ic('dots')}</button><div class="kb-menu"><button data-nedit="${n.id}">${ic('edit')} ${T('এডিট', 'Edit')}</button><button class="del" data-ndel="${n.id}">${ic('trash')} ${T('মুছুন', 'Delete')}</button></div></div>` : ''}<h4>${n.pinned ? `<span class="badge b-red">${T('জরুরি', 'Important')}</span>` : ''}${esc(T(n.title, n.titleEn || n.title))}</h4><p>${esc(T(n.body, n.bodyEn || n.body))}</p><small>${fmtDate(n.date, true)} · ${roleName(n.by)}${n.web ? ' · ' + T('ওয়েবসাইটেও প্রকাশিত', 'also on website') : ''}</small></div>`;
   M.views.dashboard = {
     render() {
       const r = M.user.role; const cm = M.curMonth(); const today = M.today();
@@ -69,14 +72,14 @@
       };
       const sets = { director: ['students', 'att', 'income', 'dues'], accountant: ['income', 'expense', 'dues', 'balance'], hifz: ['students', 'att', 'hifz'], general: ['students', 'att'], office: ['students', 'att', 'apps', 'online'] };
       const Q = [['attendance', 'attendance', 'clipboard', 'হাজিরা নিন', 'Take attendance'], ['hifz', 'hifz', 'quran', 'সবক রেকর্ড', 'Record lessons'], ['income', 'income', 'wallet', 'ফি জমা নিন', 'Collect fee'], ['expense', 'expense', 'trendDown', 'ব্যয় লিখুন', 'Add expense'], ['admission', 'admission/new', 'userPlus', 'নতুন ভর্তি', 'New admission'], ['marks', 'exams/marks', 'edit', 'নম্বর দিন', 'Enter marks'], ['notice-new', 'notices/new', 'bell', 'নোটিশ দিন', 'Post notice'], ['report', 'report', 'file', 'মাসিক রিপোর্ট', 'Monthly report']].filter((x) => M.can(x[0])).slice(0, 4);
-      const notices = M.db.notices.slice().sort((a, b) => (b.pinned - a.pinned) || b.date.localeCompare(a.date)).slice(0, 3);
+      const notices = M.db.notices.slice().sort((a, b) => (b.pinned - a.pinned) || b.date.localeCompare(a.date)).slice(0, 10);
       const showPay = M.can('online') && pend.length;
       return `<div class="welcome" style="margin-bottom:16px"><div style="position:relative;z-index:1"><p>${T('আসসালামু আলাইকুম', 'Assalamu alaikum')} · ${g}</p><h2>${esc(nm(M.user))}</h2><p>${fmtDate(today, true)}</p></div></div>
         <div class="grid g4 mb">${(sets[r] || sets.director).map((k) => S[k]()).join('')}</div>
         <div class="qa mb">${Q.map(([, href, i, bn, en]) => `<a href="#/${href}">${ic(i)}${T(bn, en)}</a>`).join('')}</div>
         <div class="grid ${showPay ? 'g2' : ''}">
           ${showPay ? M.card(T('অনলাইন পেমেন্ট: যাচাই বাকি', 'Online payments to confirm'), `<div class="list">${pend.slice(0, 5).map((x) => `<a class="li" href="#/online"><div class="li-ic" style="background:var(--green-3);color:var(--green)">${ic(x.type === 'fee' ? 'wallet' : 'userPlus')}</div><div class="grow"><b>${esc(T(x.name, x.nameEn))}</b><small>${x.type === 'fee' ? T('মাসিক বেতন', 'Monthly fee') + (x.month ? ' · ' + fmtMonth(x.month) : x.monthLabel ? ' · ' + esc(x.monthLabel) : '') : T('ভর্তি ফি', 'Admission fee')} · ${esc(x.method)}</small></div><b class="num">${tk(x.amount)}</b></a>`).join('')}</div>`, { icon: 'globe', actions: `<a class="btn ghost sm" href="#/online">${T('সব দেখুন', 'View all')}</a>` }) : ''}
-          ${M.card(T('সর্বশেষ নোটিশ', 'Latest notices'), notices.map((n) => noticeHtml(n)).join('') || `<div class="empty">${T('কোনো নোটিশ নেই', 'No notices')}</div>`, { icon: 'bell', actions: `<a class="btn ghost sm" href="#/notices">${T('সব নোটিশ', 'All notices')}</a>` })}
+          ${M.card(T('সর্বশেষ নোটিশ', 'Latest notices'), `<div class="notice-scroll">${notices.map((n) => noticeHtml(n)).join('')}</div>` || `<div class="empty">${T('কোনো নোটিশ নেই', 'No notices')}</div>`, { icon: 'bell', actions: `<a class="btn ghost sm" href="#/notices">${T('সব নোটিশ', 'All notices')}</a>` })}
         </div>`;
     },
   };
@@ -98,7 +101,7 @@
       }
       const list = M.db.notices.slice().sort((a, b) => (b.pinned - a.pinned) || b.date.localeCompare(a.date));
       return `${ctl ? `<div class="page-head"><div></div><a class="btn" href="#/notices/new">${ic('plus')} ${T('নতুন নোটিশ', 'New notice')}</a></div>` : ''}
-        <div class="card"><div class="card-b">${list.map((n) => noticeHtml(n, ctl)).join('') || `<div class="empty">${T('কোনো নোটিশ নেই', 'No notices')}</div>`}</div></div>`;
+        <div class="card"><div class="card-b">${list.map((n) => noticeHtml(n)).join('') || `<div class="empty">${T('কোনো নোটিশ নেই', 'No notices')}</div>`}</div></div>`;
     },
     bind() {
       const f = $('#nForm');
@@ -110,13 +113,14 @@
         M.save(); toWebsite(n, !n.web);
         M.toast(T('নোটিশ প্রকাশিত হয়েছে', 'Notice published')); M.go('notices');
       };
-      $$('[data-nedit]').forEach((b) => (b.onclick = () => M.go('notices/edit/' + b.dataset.nedit)));
-      $$('[data-ndel]').forEach((b) => (b.onclick = () => {
-        M.modal(T('নোটিশটি মুছবেন?', 'Delete this notice?'), `<p>${T('মুছে ফেললে আর ফেরত আনা যাবে না।', 'This cannot be undone.')}</p>`, `<button class="btn ghost" data-close>${T('না', 'No')}</button><button class="btn danger" id="ndelYes">${T('হ্যাঁ, মুছুন', 'Yes, delete')}</button>`);
-        $('#ndelYes').onclick = () => { const i = M.db.notices.findIndex((x) => x.id === b.dataset.ndel); const [n] = M.db.notices.splice(i, 1); M.save(); toWebsite(n, true); M.close(); M.refresh(); M.toast(T('মুছে ফেলা হয়েছে', 'Deleted')); };
-      }));
     },
   };
+  document.addEventListener('click', (e) => {
+    const ed = e.target.closest('[data-nedit]'); if (ed) return M.go('notices/edit/' + ed.dataset.nedit);
+    const dl = e.target.closest('[data-ndel]'); if (!dl) return;
+    M.modal(T('নোটিশটি মুছবেন?', 'Delete this notice?'), `<p>${T('মুছে ফেললে আর ফেরত আনা যাবে না।', 'This cannot be undone.')}</p>`, `<button class="btn ghost" data-close>${T('না', 'No')}</button><button class="btn danger" id="ndelYes">${T('হ্যাঁ, মুছুন', 'Yes, delete')}</button>`);
+    $('#ndelYes').onclick = () => { const i = M.db.notices.findIndex((x) => x.id === dl.dataset.ndel); const [n] = M.db.notices.splice(i, 1); M.save(); toWebsite(n, true); M.close(); M.refresh(); M.toast(T('মুছে ফেলা হয়েছে', 'Deleted')); };
+  });
   /* demo: the website and this software share the browser, so publish straight into the website's notice board */
   function toWebsite(n, remove) {
     try {
@@ -183,14 +187,27 @@
   /* ================= USERS & PASSWORDS ================= */
   M.views.users = {
     render() {
-      const nr = M.db.noticeRoles;
-      return `<div class="card mb">${M.table([{ h: T('ব্যবহারকারী', 'User') }, { h: T('প্যানেল', 'Panel') }, { h: T('লগইন আইডি', 'Login ID') }, { h: T('নোটিশ দিতে পারবে', 'Can post notices'), a: 'c' }, { h: '', a: 'r' }], M.db.users.map((u) => `<tr><td><b>${esc(nm(u))}</b></td><td><span class="badge" style="background:${M.ROLES[u.role].color};color:#fff">${roleName(u.role)}</span></td><td class="num"><code>${esc(u.u)}</code></td>
-          <td class="c">${u.role === 'director' ? `<span class="badge b-green">${T('সবসময়', 'Always')}</span>` : `<input type="checkbox" data-nr="${u.role}" ${nr.includes(u.role) ? 'checked' : ''}>`}</td>
-          <td class="r"><button class="btn ghost sm" data-pw="${u.u}">${ic('key')} ${T('পাসওয়ার্ড বদলান', 'Change password')}</button></td></tr>`))}</div>
+      const roles = ['accountant', 'hifz', 'general', 'office'];
+      const nameOf = (k) => { const l = M.LEAVES.find((x) => x.id === k); return l ? T(l.bn, l.en) : k; };
+      return `<div class="sumline">${T('প্রতিটা প্যানেল কী কী দেখতে পারবে আর কে নোটিশ দিতে পারবে, তা পরিচালক এখান থেকে ঠিক করবেন। পরিচালক সবসময় সব দেখতে পারেন।', 'The director decides here what each panel can open and who can post notices. The director always sees everything.')}</div>
+        <div class="card mb">${M.table([{ h: T('প্যানেল', 'Panel') }, { h: T('লগইন আইডি', 'Login ID') }, { h: T('যা দেখতে পারবে', 'Can open') }, { h: T('নোটিশ দিতে পারবে', 'Can post notices'), a: 'c' }, { h: '', a: 'r' }], M.db.users.map((u) => {
+          const acc = u.role === 'director' ? null : M.accessOf(u.role).filter((k) => k !== 'dashboard' && k !== 'notice-new');
+          return `<tr><td><b>${esc(nm(u))}</b><div><span class="badge" style="background:${M.ROLES[u.role].color};color:#fff">${roleName(u.role)}</span></div></td><td class="num"><code>${esc(u.u)}</code></td>
+          <td class="small" style="max-width:360px">${acc ? `${N(acc.length)} ${T('টি মেনু', 'menus')}: <span class="muted">${acc.map(nameOf).join(', ')}</span>` : `<span class="badge b-green">${T('সব মেনু', 'Everything')}</span>`}</td>
+          <td class="c">${u.role === 'director' ? `<span class="badge b-green">${T('সবসময়', 'Always')}</span>` : `<label class="switch"><input type="checkbox" data-nr="${u.role}" ${M.accessOf(u.role).includes('notice-new') ? 'checked' : ''}><span></span></label>`}</td>
+          <td class="r nowrap">${roles.includes(u.role) ? `<button class="btn soft sm" data-acc="${u.role}">${ic('key')} ${T('অ্যাক্সেস', 'Access')}</button> ` : ''}<button class="btn ghost sm" data-pw="${u.u}">${ic('lock')} ${T('পাসওয়ার্ড', 'Password')}</button></td></tr>`;
+        }))}</div>
         <div class="card"><div class="card-b gap"><button class="btn danger" id="resetDemo">${ic('refresh')} ${T('ডেমো ডেটা রিসেট', 'Reset demo data')}</button><span class="small muted">${T('শুধু ডেমোর জন্য: এই ব্রাউজারের সব পরিবর্তন মুছে প্রথম অবস্থায় ফিরবে', 'Demo only: clears every change in this browser')}</span></div></div>`;
     },
     bind() {
-      $$('[data-nr]').forEach((c) => (c.onchange = () => { const a = M.db.noticeRoles; if (c.checked) { if (!a.includes(c.dataset.nr)) a.push(c.dataset.nr); } else a.splice(a.indexOf(c.dataset.nr), 1); M.save(); M.toast(T('সংরক্ষিত', 'Saved')); M.route(); }));
+      const setAcc = (role, list) => { M.db.access[role] = ['dashboard', ...list.filter((k) => k !== 'dashboard')]; M.save(); };
+      $$('[data-nr]').forEach((c) => (c.onchange = () => { const r = c.dataset.nr; const a = M.accessOf(r).filter((k) => k !== 'notice-new'); if (c.checked) a.push('notice-new', 'notices'); setAcc(r, [...new Set(a)]); M.toast(T('সংরক্ষিত', 'Saved')); M.route(); }));
+      $$('[data-acc]').forEach((b) => (b.onclick = () => {
+        const role = b.dataset.acc; const cur = M.accessOf(role);
+        const groups = M.MENU.filter((g) => g.id !== 'dashboard' && g.id !== 'g-set');
+        M.modal(T('অ্যাক্সেস', 'Access') + ': ' + roleName(role), `<p class="small muted mb">${T('টিক দেওয়া মেনুগুলো এই প্যানেলে দেখাবে।', 'Ticked menus will show in this panel.')}</p><div class="acc-grid">${groups.map((g) => `<div class="acc-g"><b>${ic(g.icon)} ${T(g.bn, g.en)}</b>${(g.kids || [g]).map((k) => `<label><input type="checkbox" value="${k.id}" ${cur.includes(k.id) ? 'checked' : ''}> ${T(k.bn, k.en)}</label>`).join('')}</div>`).join('')}</div>`, `<button class="btn ghost" data-close>${T('বাতিল', 'Cancel')}</button><button class="btn" id="accSave">${ic('check')} ${T('সংরক্ষণ', 'Save')}</button>`, true);
+        $('#accSave').onclick = () => { setAcc(role, $$('#modalBox .acc-grid input:checked').map((i) => i.value)); M.close(); M.toast(T('অ্যাক্সেস সংরক্ষিত হয়েছে', 'Access saved')); M.route(); };
+      }));
       $$('[data-pw]').forEach((b) => (b.onclick = () => {
         const u = M.db.users.find((x) => x.u === b.dataset.pw);
         M.modal(T('পাসওয়ার্ড বদলান', 'Change password') + ': ' + esc(nm(u)), `<div class="field"><label>${T('নতুন পাসওয়ার্ড', 'New password')}</label><input class="inp" id="npw" minlength="4"></div>`, `<button class="btn ghost" data-close>${T('বাতিল', 'Cancel')}</button><button class="btn" id="pwSave">${T('সংরক্ষণ', 'Save')}</button>`);
@@ -240,5 +257,28 @@
       return M.views.budget.render() + yearTbl;
     },
     bind() { M.views.budget.bind(); },
+  };
+
+  /* ================= QUICK STUDENT SEARCH on every list page ================= */
+  const ascii = (t) => t.replace(/[০-৯]/g, (d) => '০১২৩৪৫৬৭৮৯'.indexOf(d)).toLowerCase();
+  const SEARCH = ['attendance', 'hifz', 'exams', 'dues', 'admission', 'online', 'income', 'salary', 'teachers', 'syllabus'];
+  M.addSearch = () => {
+    const r = M.parse(); if (!SEARCH.includes(r.name)) return;
+    if (r.name === 'hifz' && r.args[0] && r.args[0] !== 'progress') return;
+    const v = $('#view'); if (!v || $('.sbar', v)) return;
+    const items = () => $$('tbody tr, .att, .grid > a.card, .prog-row', v);
+    if (items().length < 4) return;
+    const key = r.name + '/' + (r.args[0] || ''); const qs = (st.sq = st.sq || {});
+    const staff = r.name === 'salary' || r.name === 'teachers';
+    const bar = document.createElement('div'); bar.className = 'sbar';
+    bar.innerHTML = `${ic('search')}<input type="search" placeholder="${staff ? T('নাম দিয়ে খুঁজুন', 'Search by name') : T('ছাত্রের নাম, আইডি বা রোল লিখে খুঁজুন', 'Search student name, ID or roll')}" value="${esc(qs[key] || '')}"><span class="sbar-n"></span>`;
+    v.prepend(bar);
+    const inp = $('input', bar); const cnt = $('.sbar-n', bar);
+    const run = () => {
+      const q = ascii(inp.value.trim()); qs[key] = inp.value; let shown = 0; const all = items();
+      all.forEach((el) => { const ok = !q || ascii(el.innerText).includes(q); el.style.display = ok ? '' : 'none'; if (ok) shown++; });
+      cnt.textContent = q ? `${N(shown)} ${T('টি পাওয়া গেছে', 'found')}` : '';
+    };
+    inp.oninput = run; if (inp.value) run();
   };
 })();
